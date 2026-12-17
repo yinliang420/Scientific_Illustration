@@ -1,6 +1,7 @@
 include README.md
 include LICENSE
 include CHANGELOG.md
+include USAGE.md
 include SKILL.md
 include REPO_LAYOUT.md
 include pyproject.toml

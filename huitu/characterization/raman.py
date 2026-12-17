@@ -7,7 +7,7 @@ from typing import Iterable
 import numpy as np
 
 from huitu._common import (
-    coerce_xy, finalize, is_multi_input, place_legend, prepare_axes,
+    coerce_xy, curve_labels, finalize, is_multi_input, place_legend, prepare_axes,
 )
 
 
@@ -36,13 +36,11 @@ def plot_raman(
 
     is_stacked = is_multi_input(data)
     items = list(data) if is_stacked else [data]
-    labels = list(labels) if labels else [None] * len(items)
-    if len(labels) < len(items):
-        labels = labels + [None] * (len(items) - len(labels))
+    names = curve_labels(labels, len(items))
 
     if label_trim is not None and label_trim > 0:
         trimmed = []
-        for lab in labels:
+        for lab in names:
             if not isinstance(lab, str) or len(lab) <= label_trim:
                 trimmed.append(lab)
                 continue
@@ -53,7 +51,7 @@ def plot_raman(
                 trimmed.append(lab)
             else:
                 trimmed.append(lab[: max(label_trim - 1, 1)] + "\u2026")
-        labels = trimmed
+        names = trimmed
 
     traces = []
     all_x = []
@@ -64,7 +62,7 @@ def plot_raman(
             span = np.max(y) - np.min(y)
             y = (y - np.min(y)) / span if span > 0 else y
         yshift = y + i * offset
-        (line,) = ax.plot(x, yshift, label=labels[i], **kwargs)
+        (line,) = ax.plot(x, yshift, label=names[i], **kwargs)
         traces.append((x, yshift, line.get_color()))
 
     ax.set_xlabel(r"Raman shift (cm$^{-1}$)")
@@ -85,7 +83,7 @@ def plot_raman(
             if hi > lo:
                 ax.set_xlim(lo, hi)
 
-    place_legend(ax, labels, traces=traces, legend=legend)
+    place_legend(ax, names, traces=traces, legend=legend)
 
     finalize(fig, save)
     return fig, ax

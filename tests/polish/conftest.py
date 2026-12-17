@@ -14,7 +14,6 @@ from __future__ import annotations
 import os
 import re
 from pathlib import Path
-from typing import Callable, Iterable
 
 import matplotlib
 
@@ -89,17 +88,13 @@ def svg_text_to_string(root) -> str:
 def svg_font_families(root) -> set[str]:
     """Distinct ``font-family`` values appearing inside ``<text>``/``<tspan>``."""
     fams: set[str] = set()
-    pat = re.compile(r"font-family:\s*([^;\"]+)")
-    for t in svg_text_nodes(root):
-        sty = t.get("style", "") or ""
-        m = pat.search(sty)
-        if m:
-            fams.add(m.group(1).strip())
-        for span in t.findall(f".//{SVG_NS}tspan"):
-            sty = span.get("style", "") or ""
-            m = pat.search(sty)
-            if m:
-                fams.add(m.group(1).strip())
+    # Older Matplotlib emits CSS shorthand such as "font: italic 7px 'Arial'".
+    pat = re.compile(r"(?:font-family:\s*|font:\s*[^;]*?\d+(?:\.\d+)?px\s+)([^;]+)")
+    for text in svg_text_nodes(root):
+        for node in text.iter():
+            match = pat.search(node.get("style", ""))
+            if match:
+                fams.add(match.group(1).strip())
     return fams
 
 

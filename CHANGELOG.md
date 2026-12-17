@@ -2,6 +2,24 @@
 
 All notable changes to **huitu** are recorded here.
 
+## [0.6.4] — Unreleased
+
+- Keep the first measurement in headerless and comment-prefixed Rietveld,
+  Bode, band, COHP, DOS, cycling and scatter files. Read aligned whitespace,
+  tab, comma and semicolon tables with an optional text header.
+- Invalid or missing numeric data in the selected columns now raises a
+  `ValueError` identifying the file and location. Check exported files for
+  incomplete rows before plotting. `read_xy` reads only the first two columns.
+- Plot both charge and discharge from three-column dQ/dV input. Labels
+  follow the order of the displayed traces.
+- Accept pandas and NumPy curve labels, keep unlabeled trajectories in
+  connected scatter plots, and support numeric parallel-coordinate color
+  scales on current Matplotlib and pandas versions.
+- Preserve inverted limits when sharing axes. Reject coordinate lengths
+  inconsistent with the matrix in `plot_operando_diffmap`.
+- Run examples from outside the checkout and use a self-contained XRD
+  example in the installation guide. The crystal test requires the ASE extra.
+
 ## [0.6.3] — 2026-05-22
 
 Round-6 axis-label 查缺补漏 pass. An audit subagent walked every public

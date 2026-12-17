@@ -7,7 +7,7 @@ from typing import Iterable
 import numpy as np
 
 from huitu._common import (
-    coerce_xy, finalize, is_multi_input, place_legend, prepare_axes,
+    coerce_xy, curve_labels, finalize, is_multi_input, place_legend, prepare_axes,
 )
 
 
@@ -27,9 +27,7 @@ def plot_pl(
 
     is_multi = is_multi_input(data)
     items = list(data) if is_multi else [data]
-    labels = list(labels) if labels else [None] * len(items)
-    if len(labels) < len(items):
-        labels = labels + [None] * (len(items) - len(labels))
+    names = curve_labels(labels, len(items))
 
     traces = []
     for i, item in enumerate(items):
@@ -39,13 +37,13 @@ def plot_pl(
             if ymax > 0:
                 y = y / ymax
         yshift = y + i * offset
-        (line,) = ax.plot(x, yshift, label=labels[i], **kwargs)
+        (line,) = ax.plot(x, yshift, label=names[i], **kwargs)
         traces.append((x, yshift, line.get_color()))
 
     ax.set_xlabel("Wavelength (nm)")
     ax.set_ylabel("PL intensity (a.u.)")
 
-    place_legend(ax, labels, traces=traces, legend=legend)
+    place_legend(ax, names, traces=traces, legend=legend)
 
     finalize(fig, save)
     return fig, ax

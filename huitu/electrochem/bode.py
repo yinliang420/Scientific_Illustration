@@ -8,14 +8,14 @@ import numpy as np
 import pandas as pd
 
 from huitu._common import finalize, prepare_axes
+from huitu.readers.txt_csv import _read_numeric_table
 
 
 def _to_three_cols(data):
     if isinstance(data, pd.DataFrame):
         arr = data.to_numpy(dtype=float)
     elif isinstance(data, (str, Path)):
-        df = pd.read_csv(data, sep=None, engine="python", comment="#")
-        df = df.apply(pd.to_numeric, errors="coerce").dropna(how="all")
+        df = _read_numeric_table(data, min_columns=3)
         arr = df.to_numpy(dtype=float)
     elif isinstance(data, np.ndarray):
         arr = data.astype(float)

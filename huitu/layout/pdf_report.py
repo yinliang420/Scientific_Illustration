@@ -124,7 +124,7 @@ def make_pdf_report(
     Returns
     -------
     pathlib.Path
-        The absolute path of the saved PDF.
+        Path of the saved PDF, relative if ``save`` was relative.
 
     Examples
     --------

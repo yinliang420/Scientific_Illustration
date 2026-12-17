@@ -7,6 +7,15 @@ import math
 import numpy as np
 
 
+def _union_limits(limits):
+    """Return the numeric union while preserving the first axis direction."""
+    low = min(min(limit) for limit in limits)
+    high = max(max(limit) for limit in limits)
+    if limits[0][0] > limits[0][1]:
+        return high, low
+    return low, high
+
+
 def share_axes(axes, which: str = "x"):
     """Link limits on an existing axes grid and hide inner tick labels.
 
@@ -28,8 +37,7 @@ def share_axes(axes, which: str = "x"):
     ref = flat[0]
     if which in ("x", "both"):
         xlims = [a.get_xlim() for a in flat]
-        lo = min(l[0] for l in xlims)
-        hi = max(l[1] for l in xlims)
+        lo, hi = _union_limits(xlims)
         for a in flat:
             a.set_xlim(lo, hi)
             if a is ref:
@@ -37,8 +45,7 @@ def share_axes(axes, which: str = "x"):
             a.sharex(ref)
     if which in ("y", "both"):
         ylims = [a.get_ylim() for a in flat]
-        lo = min(l[0] for l in ylims)
-        hi = max(l[1] for l in ylims)
+        lo, hi = _union_limits(ylims)
         for a in flat:
             a.set_ylim(lo, hi)
             if a is ref:

@@ -8,6 +8,7 @@ import numpy as np
 import pandas as pd
 
 from huitu._common import coerce_xy, finalize, prepare_axes
+from huitu.readers.txt_csv import _read_numeric_table
 
 
 def plot_scatter(
@@ -30,19 +31,11 @@ def plot_scatter(
     """
     fig, ax = prepare_axes(ax, journal)
 
+    if isinstance(data, (str, Path)):
+        data = _read_numeric_table(data)
+    x, y = coerce_xy(data)
     if isinstance(data, pd.DataFrame) and data.shape[1] >= 3 and yerr is None:
-        x = data.iloc[:, 0].to_numpy(dtype=float)
-        y = data.iloc[:, 1].to_numpy(dtype=float)
         yerr = data.iloc[:, 2].to_numpy(dtype=float)
-    else:
-        if isinstance(data, (str, Path)):
-            df = pd.read_csv(data, sep=None, engine="python")
-            x = df.iloc[:, 0].to_numpy(dtype=float)
-            y = df.iloc[:, 1].to_numpy(dtype=float)
-            if df.shape[1] >= 3 and yerr is None:
-                yerr = df.iloc[:, 2].to_numpy(dtype=float)
-        else:
-            x, y = coerce_xy(data)
 
     if yerr is not None or xerr is not None:
         ax.errorbar(

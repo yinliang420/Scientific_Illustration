@@ -1,8 +1,9 @@
-"""Smoke tests: every example script runs end-to-end and writes its PNG."""
+"""Run the public examples outside the checkout and check their outputs."""
 
 from __future__ import annotations
 
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -11,11 +12,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 EXAMPLES = ROOT / "examples"
-OUTPUT = EXAMPLES / "output"
 
-# Slim state (v0.6+): six canonical example scripts. End-user plotting paths
-# are exercised by `tests/test_smoke_unit.py` (parameterised over journal
-# presets) and the v05/v06/v07/v08 adversarial suites under `real_data_test/`.
 SCRIPTS = [
     ("quickstart.py",          "quickstart.png"),
     ("multi_panel.py",         "multi_panel.png"),
@@ -26,26 +23,29 @@ SCRIPTS = [
 ]
 
 
-@pytest.mark.parametrize("script, png", SCRIPTS)
-def test_example_runs(script, png):
-    script_path = EXAMPLES / script
-    out_png = OUTPUT / png if png else None
-    if out_png is not None and out_png.exists():
-        out_png.unlink()
+@pytest.mark.parametrize("script, filename", SCRIPTS)
+def test_example_runs(script, filename, tmp_path):
+    example_dir = tmp_path / "examples"
+    shutil.copytree(EXAMPLES / "sample_data", example_dir / "sample_data")
+    script_path = shutil.copy(EXAMPLES / script, example_dir)
+    work_dir = tmp_path / "work"
+    work_dir.mkdir()
 
     env = dict(os.environ)
     env["MPLBACKEND"] = "Agg"
     result = subprocess.run(
         [sys.executable, str(script_path)],
-        cwd=ROOT,
+        cwd=work_dir,
         env=env,
         capture_output=True,
         text=True,
     )
     assert result.returncode == 0, f"{script} failed:\nSTDOUT:\n{result.stdout}\nSTDERR:\n{result.stderr}"
-    if out_png is not None:
-        assert out_png.exists(), f"{script} did not produce {out_png}"
-        assert out_png.stat().st_size > 0
+    if filename:
+        output = example_dir / "output" / filename
+        assert output.stat().st_size > 0
+        if script == "multi_panel.py":
+            assert output.with_suffix(".svg").stat().st_size > 0
 
 
 def test_package_imports():
@@ -306,6 +306,8 @@ def test_crystal_vesta_fallback(tmp_path, monkeypatch):
     """plot_crystal_vesta must fall back to ASE when VESTA_BIN is unset."""
     import matplotlib.pyplot as plt
     from huitu import plot_crystal_vesta
+
+    pytest.importorskip("ase", reason="requires the optional crystal extra")
 
     monkeypatch.delenv("VESTA_BIN", raising=False)
     cif = ROOT / "examples" / "sample_data" / "crystal.cif"

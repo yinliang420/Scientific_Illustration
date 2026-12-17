@@ -20,6 +20,7 @@ import numpy as np
 import pandas as pd
 
 from huitu._common import finalize, prepare_axes
+from huitu.readers.txt_csv import _read_numeric_table
 
 
 # Sentinel returned by _try_pymatgen — None if pymatgen isn't available
@@ -112,8 +113,7 @@ def _to_band_array(data):
     if isinstance(data, pd.DataFrame):
         return data.to_numpy(dtype=float), None
     if isinstance(data, (str, Path)):
-        df = pd.read_csv(data, sep=None, engine="python", comment="#")
-        df = df.apply(pd.to_numeric, errors="coerce").dropna(how="all")
+        df = _read_numeric_table(data)
         return df.to_numpy(dtype=float), None
     if isinstance(data, np.ndarray):
         return data.astype(float), None
@@ -178,7 +178,7 @@ def plot_band(
             ax.axvline(t, color="gray", lw=0.5, alpha=0.5)
     elif kpoints:
         positions = [p for _, p in kpoints]
-        labels = [l for l, _ in kpoints]
+        labels = [label for label, _ in kpoints]
         for p in positions:
             ax.axvline(p, color="black", lw=0.5)
         ax.set_xticks(positions)

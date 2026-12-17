@@ -19,7 +19,7 @@ huitu_skills/                      ← repo root (= the GitHub repo)
 │   ├── pro/                       ← legacy alias namespace (v0.4 advanced + operando charts)
 │   └── readers/                   ← txt/csv input normalisation
 │
-├── tests/                         ← pytest unit tests (237, all green)
+├── tests/                         ← pytest tests
 │
 ├── examples/                      ← SIX CANONICAL DEMOS (slim — full per-function calling conventions live in each plot_*'s docstring)
 │   ├── quickstart.py              ← one-line plot_xrd with journal preset
@@ -29,7 +29,7 @@ huitu_skills/                      ← repo root (= the GitHub repo)
 │   ├── pdf_report.py              ← multi-figure PDF report (v0.6)
 │   ├── reviewer_checklist.py      ← anti-redundancy + reviewer-checklist QA
 │   ├── output/                    ← generated demo outputs (gitignored — regenerable)
-│   └── sample_data/               ← synthetic two-column txt files for demos
+│   └── sample_data/               ← synthetic data for demos and tests
 │
 ├── docs/showcase/                 ← README hero images (9 PNGs used in the Showcase grid)
 │
@@ -37,7 +37,7 @@ huitu_skills/                      ← repo root (= the GitHub repo)
 ├── SKILL.md          ← full plot catalogue with `Source` column + inline quickstart snippets
 ├── CHANGELOG.md      ← version-by-version changes
 ├── LICENSE           ← MIT
-├── MANIFEST.in       ← controls what ships in the wheel (excludes examples/ + tests/)
+├── MANIFEST.in       ← source distribution contents (excludes examples/ + tests/)
 └── pyproject.toml    ← package metadata + dependencies
 ```
 

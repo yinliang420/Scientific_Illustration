@@ -7,7 +7,7 @@ from typing import Iterable
 import numpy as np
 
 from huitu._common import (
-    coerce_xy, finalize, is_multi_input, place_legend, prepare_axes,
+    coerce_xy, curve_labels, finalize, is_multi_input, place_legend, prepare_axes,
 )
 
 
@@ -60,9 +60,7 @@ def plot_xrd(
 
     is_stacked = is_multi_input(data)
     items = list(data) if is_stacked else [data]
-    labels = list(labels) if labels else [None] * len(items)
-    if len(labels) < len(items):
-        labels = labels + [None] * (len(items) - len(labels))
+    names = curve_labels(labels, len(items))
 
     top = 0.0
     traces = []
@@ -73,7 +71,7 @@ def plot_xrd(
         yp = _normalize(y) if normalize else y
         shift = i * offset if is_stacked else 0.0
         yshift = yp + shift
-        (line,) = ax.plot(x, yshift, label=labels[i], **kwargs)
+        (line,) = ax.plot(x, yshift, label=names[i], **kwargs)
         traces.append((x, yshift, line.get_color()))
         top = max(top, float(np.max(yshift)))
 
@@ -122,7 +120,7 @@ def plot_xrd(
         # Expand y-limit so labels don't clip at the top of the axes.
         ax.margins(y=0.08)
 
-    place_legend(ax, labels, traces=traces, legend=legend)
+    place_legend(ax, names, traces=traces, legend=legend)
 
     finalize(fig, save)
     return fig, ax

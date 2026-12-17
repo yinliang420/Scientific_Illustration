@@ -1,13 +1,14 @@
 [build-system]
-requires = ["setuptools>=68", "wheel"]
+requires = ["setuptools>=77.0.3"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "huitu"
-version = "0.6.3"
-description = "Materials-science plotting helpers — journal-ready figures with editable SVG/PDF, semantic role palette, Nature archetypes, anti-redundancy & reviewer-risk checks."
+version = "0.6.4"
+description = "Materials science plots with Matplotlib, including XRD, EIS, Rietveld refinement and battery cycling."
 readme = "README.md"
-license = { text = "MIT" }
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.9"
 authors = [
     { name = "huitu authors" },
@@ -28,7 +29,6 @@ keywords = [
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Science/Research",
-    "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3 :: Only",
@@ -56,7 +56,8 @@ crystal = ["ase>=3.22"]
 all = ["ase>=3.22"]
 
 [project.urls]
-Documentation = "https://github.com/yinliang420/Scientific_Illustration#readme"
+Documentation = "https://github.com/yinliang420/Scientific_Illustration/blob/main/USAGE.md"
+Changelog = "https://github.com/yinliang420/Scientific_Illustration/blob/main/CHANGELOG.md"
 Source = "https://github.com/yinliang420/Scientific_Illustration"
 Issues = "https://github.com/yinliang420/Scientific_Illustration/issues"
 

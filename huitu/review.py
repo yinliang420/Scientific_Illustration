@@ -370,8 +370,9 @@ def reviewer_checklist(
     report : dict
         ``{'sections': [...], 'n_required_missing': int,
         'n_recommended_missing': int, 'pass': bool}``. ``'pass'`` is ``True``
-        when no *required* fields are missing. Each section entry is a list
-        of ``(key, label, status)`` tuples where ``status`` ∈ ``{'ok',
+        when no *required* fields are missing. Each section has a ``name`` and
+        ``rows`` of ``(key, label, status, value_or_hint)`` tuples.
+        The possible statuses are ``{'ok',
         'missing_required', 'missing_recommended'}``.
 
     Examples

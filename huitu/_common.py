@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import warnings
 from pathlib import Path
-from typing import Any, Tuple
+from typing import Any, Iterable, Tuple
 
 import numpy as np
 import pandas as pd
@@ -65,6 +65,14 @@ def is_multi_input(data: Any) -> bool:
             return True
         return False
     return True
+
+
+def curve_labels(labels: Iterable[str] | None, count: int) -> list[str | None]:
+    """Pair each curve with one label, even for pandas or NumPy inputs."""
+    if isinstance(labels, str):
+        labels = [labels]
+    source = iter(labels) if labels is not None else iter(())
+    return [next(source, None) for _ in range(count)]
 
 
 def prepare_axes(ax, journal: str):
@@ -161,7 +169,7 @@ def place_legend(ax, labels, traces=None, legend="auto", pad_top=0.18,
         bbox extents are unavailable.
     """
     labels = list(labels) if labels is not None else []
-    has_labels = any(l for l in labels)
+    has_labels = any(labels)
     if legend in (None, False, "none") or not has_labels:
         return
 
@@ -171,7 +179,7 @@ def place_legend(ax, labels, traces=None, legend="auto", pad_top=0.18,
     if span > 0:
         ax.set_ylim(ymin, ymax + pad_top * span)
 
-    n_labelled = sum(1 for l in labels if l)
+    n_labelled = sum(1 for label in labels if label)
     mode = legend
 
     # Demote inline -> best on very narrow axes (inline is illegible).

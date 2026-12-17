@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Iterable
 
-from huitu._common import coerce_xy, finalize, is_multi_input, prepare_axes
+from huitu._common import coerce_xy, curve_labels, finalize, is_multi_input, prepare_axes
 
 
 def plot_gcd(
@@ -20,17 +20,15 @@ def plot_gcd(
 
     is_multi = is_multi_input(data)
     items = list(data) if is_multi else [data]
-    labels = list(labels) if labels else [None] * len(items)
-    if len(labels) < len(items):
-        labels = labels + [None] * (len(items) - len(labels))
+    names = curve_labels(labels, len(items))
 
-    for item, lab in zip(items, labels):
+    for item, lab in zip(items, names):
         x, y = coerce_xy(item)
         ax.plot(x, y, label=lab, **kwargs)
 
     ax.set_xlabel("Specific capacity (mAh g$^{-1}$)")
     ax.set_ylabel("Potential (V)")
-    if any(l for l in labels):
+    if any(names):
         ax.legend(loc="best")
 
     finalize(fig, save)

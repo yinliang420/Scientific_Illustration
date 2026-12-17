@@ -2,7 +2,7 @@
 
 The canonical "everything wired together" example: top hero panel carries a
 synthetic mechanism schematic with `role()`-coloured stages; the support row
-carries real materials data (XRD / CV / EIS) plus a `role()`-themed bar.
+carries synthetic materials data (XRD / CV / EIS) plus a `role()`-themed bar.
 Demonstrates all four v0.5 pillars at once — archetype layout, semantic
 palette, editable SVG output, and per-panel labels.
 
@@ -21,8 +21,9 @@ import numpy as np
 
 import huitu
 
-SAMPLE = Path(__file__).parent / "sample_data"
-OUT = Path(__file__).parent / "output"
+ROOT = Path(__file__).resolve().parent
+SAMPLE = ROOT / "sample_data"
+OUT = ROOT / "output"
 OUT.mkdir(exist_ok=True)
 
 
@@ -69,7 +70,7 @@ def main() -> None:
     # ── hero ────────────────────────────────────────────────────────────────
     _draw_hero_schematic(ax["hero"])
 
-    # ── supports: real materials-characterization data ─────────────────────
+    # ── supports: synthetic materials-characterization data ─────────────────────
     huitu.plot_xrd(str(SAMPLE / "xrd.txt"), ax=ax["supports"][0])
     ax["supports"][0].set_title("XRD", fontsize=8, pad=4)
 
@@ -98,7 +99,7 @@ def main() -> None:
     fig.savefig(OUT / "multi_panel.png", bbox_inches="tight", dpi=300)
     fig.savefig(OUT / "multi_panel.svg", bbox_inches="tight")
     plt.close(fig)
-    print(f"wrote {OUT.relative_to(Path.cwd())}/multi_panel.{{png,svg}}")
+    print(f"wrote {OUT / 'multi_panel.png'} and {OUT / 'multi_panel.svg'}")
 
 
 if __name__ == "__main__":

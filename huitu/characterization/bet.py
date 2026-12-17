@@ -44,6 +44,7 @@ import pandas as pd
 import matplotlib.pyplot as plt
 
 from huitu._common import finalize
+from huitu.readers.txt_csv import _read_numeric_table
 from huitu.style import role, use_journal
 
 
@@ -56,9 +57,7 @@ _V_STP_CM3_PER_MOL = 22414.0             # cm³ STP per mol
 def _coerce_bet(data) -> tuple[np.ndarray, np.ndarray, np.ndarray | None]:
     """Normalise the four supported input forms to (p_rel, v_ads, v_des|None)."""
     if isinstance(data, (str, Path)):
-        df = pd.read_csv(data, sep=None, engine="python", comment="#",
-                         header=None)
-        df = df.apply(pd.to_numeric, errors="coerce").dropna(how="all")
+        df = _read_numeric_table(data)
         arr = df.to_numpy(dtype=float)
     elif isinstance(data, np.ndarray):
         arr = np.asarray(data, dtype=float)

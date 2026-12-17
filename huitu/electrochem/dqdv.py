@@ -31,26 +31,31 @@ from typing import Iterable
 import numpy as np
 import pandas as pd
 
-from huitu._common import finalize, place_legend, prepare_axes
+from huitu._common import curve_labels, finalize, place_legend, prepare_axes
+from huitu.readers.txt_csv import _read_numeric_table
 from huitu.style import role
 
 
-def _coerce_dqdv(data) -> tuple[np.ndarray, np.ndarray] | list[tuple[np.ndarray, np.ndarray]]:
-    """Normalise to ``(V, Q)`` or a list of ``(V, Q)`` cycles.
+def _coerce_dqdv(data) -> list[tuple[np.ndarray, np.ndarray]]:
+    """Normalise input to a list of ``(V, Q)`` traces.
 
-    A 3-column input is split into ``(V, Q_charge)`` and ``(V, Q_discharge)``.
+    The first column is voltage.  A second column is the historical single
+    capacity trace. When a third column is present it is the discharge trace
+    paired with the charge trace in column two. Extra columns are ignored to
+    keep the documented three-column contract explicit.
+
+    Lists are flattened in order. Therefore ``labels`` in ``plot_dqdv`` map
+    to the resulting traces, with a three-column item contributing charge then
+    discharge.
     """
     if isinstance(data, list):
         out: list[tuple[np.ndarray, np.ndarray]] = []
-        for d in data:
-            out.append(_coerce_dqdv(d))  # type: ignore[arg-type]
+        for item in data:
+            out.extend(_coerce_dqdv(item))
         return out
 
     if isinstance(data, (str, Path)):
-        df = pd.read_csv(data, sep=None, engine="python", comment="#",
-                         header=None)
-        df = df.apply(pd.to_numeric, errors="coerce").dropna(how="all")
-        arr = df.to_numpy(dtype=float)
+        arr = _read_numeric_table(data, min_columns=2).to_numpy(dtype=float)
     elif isinstance(data, np.ndarray):
         arr = np.asarray(data, dtype=float)
     elif isinstance(data, pd.DataFrame):
@@ -64,7 +69,11 @@ def _coerce_dqdv(data) -> tuple[np.ndarray, np.ndarray] | list[tuple[np.ndarray,
         )
     if arr.ndim != 2 or arr.shape[1] < 2:
         raise ValueError("dQ/dV data needs ≥2 columns: V, Q")
-    return arr[:, 0], arr[:, 1]
+    voltage = arr[:, 0]
+    cycles = [(voltage, arr[:, 1])]
+    if arr.shape[1] >= 3:
+        cycles.append((voltage, arr[:, 2]))
+    return cycles
 
 
 def _savgol(y: np.ndarray, window: int, polyorder: int) -> np.ndarray:
@@ -136,13 +145,15 @@ def plot_dqdv(
     ----------
     data
         ``(V, Q)``, file path, ndarray, DataFrame, or list of these for
-        multi-cycle overlay. See module docstring.
+        multi-cycle overlay. A three-column input contributes charge and
+        discharge traces in that order. See module docstring.
     journal
         Journal preset name.
     save
         Optional output path (PNG / PDF / SVG).
     labels
-        Per-cycle labels. Used when ``data`` is a list.
+        One label per plotted trace, in flattened input order. A three-column
+        input therefore consumes two labels, charge first and discharge second.
     smooth
         ``"savgol"`` (default) applies Savitzky–Golay before differentiating.
         ``None`` returns the raw derivative.
@@ -159,15 +170,9 @@ def plot_dqdv(
     """
     fig, ax = prepare_axes(ax, journal)
 
-    # Normalise to a list of cycles.
-    coerced = _coerce_dqdv(data)
-    cycles: list[tuple[np.ndarray, np.ndarray]]
-    if isinstance(coerced, tuple):
-        cycles = [coerced]
-    else:
-        cycles = coerced
+    cycles = _coerce_dqdv(data)
 
-    label_iter = list(labels) if labels is not None else []
+    names = curve_labels(labels, len(cycles))
     # Use the semantic palette so cycle 1 = hero, cycle 2 = baseline, etc.
     role_cycle = [
         role("hero"), role("baseline"), role("positive"),
@@ -178,7 +183,7 @@ def plot_dqdv(
     for i, (v, q) in enumerate(cycles):
         v_mid, dqdv = _compute_dqdv(v, q, smooth, window, polyorder)
         color = role_cycle[i % len(role_cycle)]
-        label = label_iter[i] if i < len(label_iter) else None
+        label = names[i]
         ax.plot(v_mid, dqdv, color=color, lw=1.1, label=label, **kwargs)
         traces.append((v_mid, dqdv, color))
 
@@ -186,11 +191,11 @@ def plot_dqdv(
         ax.axhline(0, color=role("neutral"), lw=0.5, ls="--", alpha=0.7)
     ax.set_xlabel(xlabel)
     ax.set_ylabel(ylabel)
-    if label_iter:
+    if any(names):
         # Route through place_legend so the dQ/dV legend never sits on top of
         # the tallest peak — same automatic inline / pad-top behaviour as the
         # rest of huitu.
-        place_legend(ax, label_iter, traces=traces, legend="auto",
+        place_legend(ax, names, traces=traces, legend="auto",
                      pad_top=0.18)
 
     finalize(fig, save)

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Iterable
 
-from huitu._common import coerce_xy, finalize, is_multi_input, prepare_axes
+from huitu._common import coerce_xy, curve_labels, finalize, is_multi_input, prepare_axes
 
 
 def plot_eis(
@@ -31,11 +31,9 @@ def plot_eis(
 
     is_multi = is_multi_input(data)
     items = list(data) if is_multi else [data]
-    labels = list(labels) if labels else [None] * len(items)
-    if len(labels) < len(items):
-        labels = labels + [None] * (len(items) - len(labels))
+    names = curve_labels(labels, len(items))
 
-    for item, lab in zip(items, labels):
+    for item, lab in zip(items, names):
         zr, zi = coerce_xy(item)
         if negate_imag:
             zi = -zi
@@ -49,7 +47,7 @@ def plot_eis(
         # then locks the visual aspect to 1:1 so the semicircle reads as a circle.
         ax.set_aspect("equal", adjustable="datalim")
         ax.set_box_aspect(1.0)
-    if any(l for l in labels):
+    if any(names):
         ax.legend(loc="best")
 
     finalize(fig, save)

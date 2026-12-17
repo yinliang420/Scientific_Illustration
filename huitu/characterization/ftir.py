@@ -7,7 +7,7 @@ from typing import Iterable
 import numpy as np
 
 from huitu._common import (
-    coerce_xy, finalize, is_multi_input, place_legend, prepare_axes,
+    coerce_xy, curve_labels, finalize, is_multi_input, place_legend, prepare_axes,
 )
 
 
@@ -38,9 +38,7 @@ def plot_ftir(
 
     is_multi = is_multi_input(data)
     items = list(data) if is_multi else [data]
-    labels = list(labels) if labels else [None] * len(items)
-    if len(labels) < len(items):
-        labels = labels + [None] * (len(items) - len(labels))
+    names = curve_labels(labels, len(items))
 
     traces = []
     all_x = []
@@ -48,7 +46,7 @@ def plot_ftir(
         x, y = coerce_xy(item)
         all_x.append(x)
         yshift = y + i * offset
-        (line,) = ax.plot(x, yshift, label=labels[i], **kwargs)
+        (line,) = ax.plot(x, yshift, label=names[i], **kwargs)
         traces.append((x, yshift, line.get_color()))
 
     ax.set_xlabel(r"Wavenumber (cm$^{-1}$)")
@@ -69,7 +67,7 @@ def plot_ftir(
                 # FTIR uses reversed (high-to-low) axis.
                 ax.set_xlim(hi, lo)
 
-    place_legend(ax, labels, traces=traces, legend=legend)
+    place_legend(ax, names, traces=traces, legend=legend)
 
     finalize(fig, save)
     return fig, ax

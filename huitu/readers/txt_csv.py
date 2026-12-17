@@ -1,4 +1,4 @@
-"""Flexible two-column reader for .txt / .csv files."""
+"""Numeric instrument exports with an optional text header."""
 
 from __future__ import annotations
 
@@ -12,37 +12,62 @@ import pandas as pd
 PathLike = Union[str, Path]
 
 
-def read_xy(path: PathLike) -> Tuple[np.ndarray, np.ndarray]:
-    """Return `(x, y)` numeric arrays from a two-column text file.
-
-    Accepts comma-, whitespace-, or tab-separated files, an optional header
-    row, and both ``#`` and ``%`` comment markers. The first two numeric
-    columns are returned.
-    """
+def _read_numeric_table(
+    path: PathLike, *, min_columns: int = 2, max_columns: int | None = None
+) -> pd.DataFrame:
+    """Read a numeric table, retaining column names and every measurement."""
     p = Path(path)
-    if not p.exists():
-        raise FileNotFoundError(p)
-
-    # pandas supports only a single comment char; pre-strip '%' lines.
-    raw = p.read_text()
-    cleaned = "\n".join(
-        line for line in raw.splitlines() if not line.lstrip().startswith("%")
-    )
-    buf = io.StringIO(cleaned)
-
     try:
-        df = pd.read_csv(buf, sep=None, engine="python", comment="#", header=None)
-    except Exception:
-        buf.seek(0)
-        df = pd.read_csv(buf, sep=r"\s+", engine="python", comment="#", header=None)
+        text = p.read_text(encoding="utf-8-sig")
+    except UnicodeDecodeError as exc:
+        raise ValueError(f"{p}: expected a UTF-8 text table") from exc
 
-    # Drop a non-numeric header row if present; coerce remainder to numeric.
-    df = df.apply(pd.to_numeric, errors="coerce").dropna(how="all")
+    lines = [
+        line.partition("#")[0] for line in text.splitlines()
+        if line.strip() and not line.lstrip().startswith(("#", "%"))
+    ]
+    required = "two" if min_columns == 2 else str(min_columns)
+    if not lines:
+        raise ValueError(f"{p}: need at least {required} numeric columns")
 
-    if df.shape[1] < 2:
-        raise ValueError(f"{p}: need at least two numeric columns")
+    # Sniffing arbitrary delimiters can split decimals or turn aligned
+    # spaces into empty columns. Keep explicit CSV and TSV fields intact.
+    sep = next((s for s in ("\t", ";", ",") if s in lines[0]), r"\s+")
+    try:
+        raw = pd.read_csv(
+            io.StringIO("\n".join(lines)), sep=sep, header=None, skipinitialspace=True,
+        )
+    except pd.errors.ParserError as exc:
+        raise ValueError(f"{p}: inconsistent table format: {exc}") from exc
 
-    x = df.iloc[:, 0].to_numpy(dtype=float)
-    y = df.iloc[:, 1].to_numpy(dtype=float)
-    mask = ~(np.isnan(x) | np.isnan(y))
-    return x[mask], y[mask]
+    raw = raw.iloc[:, :max_columns]
+    if raw.shape[1] < min_columns:
+        raise ValueError(f"{p}: need at least {required} numeric columns")
+
+    values = raw.apply(pd.to_numeric, errors="coerce")
+    # A partially numeric first row is data, even when a value is invalid.
+    if values.iloc[0].isna().all() and raw.iloc[0].notna().all():
+        values = values.iloc[1:].reset_index(drop=True)
+        values.columns = [str(name).strip() for name in raw.iloc[0]]
+    if values.empty:
+        raise ValueError(f"{p}: need at least {required} numeric columns and one data row")
+
+    values = values.astype(float)
+    invalid = ~np.isfinite(values.to_numpy())
+    if invalid.any():
+        row, col = np.unravel_index(invalid.argmax(), invalid.shape)
+        raise ValueError(
+            f"{p}: expected a finite number at data row {row + 1}, column {col + 1}"
+        )
+    return values
+
+
+def read_xy(path: PathLike) -> Tuple[np.ndarray, np.ndarray]:
+    """Read the first two columns as finite numeric arrays in file order.
+
+    UTF-8 text files may use commas, semicolons, tabs or whitespace, with
+    one optional text header. Lines starting with ``#`` or ``%`` are comments.
+    A missing or invalid measurement raises ValueError with its location.
+    """
+    table = _read_numeric_table(path, max_columns=2)
+    return table.iloc[:, 0].to_numpy(), table.iloc[:, 1].to_numpy()

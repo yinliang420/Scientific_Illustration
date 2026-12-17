@@ -11,6 +11,7 @@ import pandas as pd
 
 from huitu._common import finalize
 from huitu.layout.subplots import make_subplots
+from huitu.readers.txt_csv import _read_numeric_table
 from huitu.style import use_journal
 
 
@@ -18,8 +19,7 @@ def _to_rietveld_array(data):
     if isinstance(data, pd.DataFrame):
         return data.to_numpy(dtype=float)
     if isinstance(data, (str, Path)):
-        df = pd.read_csv(data, sep=None, engine="python", comment="#")
-        df = df.apply(pd.to_numeric, errors="coerce").dropna(how="all")
+        df = _read_numeric_table(data, min_columns=3)
         return df.to_numpy(dtype=float)
     if isinstance(data, np.ndarray):
         return data.astype(float)
@@ -52,7 +52,7 @@ def plot_rietveld(
         warnings.warn("plot_rietveld builds its own layout; ax ignored",
                       stacklevel=2)
     arr = _to_rietveld_array(data)
-    if arr.shape[1] < 3:
+    if arr.ndim != 2 or arr.shape[1] < 3:
         raise ValueError("plot_rietveld needs >=3 columns: 2theta, I_obs, I_calc")
 
     tt = arr[:, 0]

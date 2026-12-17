@@ -10,6 +10,7 @@ import numpy as np
 import matplotlib.patches as mpatches
 
 from huitu._common import (
+    curve_labels,
     expand_xlim_for_annos,
     finalize,
     marker_clearance_pts,
@@ -56,7 +57,7 @@ def plot_parallel(
         data = data.drop(columns=[color_by])
 
     # Keep numeric columns only.
-    numeric_cols = [c for c in data.columns if np.issubdtype(data[c].dtype, np.number)]
+    numeric_cols = list(data.select_dtypes(include="number").columns)
     if len(numeric_cols) < 2:
         raise ValueError("need at least two numeric columns")
     mat = data[numeric_cols].to_numpy(dtype=float)
@@ -96,9 +97,9 @@ def plot_parallel(
         norm = (vals - lo) / max(hi - lo, 1e-12)
         try:
             cmap = get_cmap(palette)
-        except Exception:
-            import matplotlib.cm as cm
-            cmap = cm.get_cmap("viridis")
+        except ValueError:
+            from matplotlib import colormaps
+            cmap = colormaps["viridis"]
         row_colors = [cmap(n) for n in norm]
     else:
         categories = list(color_series.astype(str).unique())
@@ -118,7 +119,7 @@ def plot_parallel(
 
     ax.set_xticks(x)
     # Longer labels get wrapped; short ones stay horizontal. 20 chars -> angle 20°.
-    max_lab_len = max(len(c) for c in numeric_cols)
+    max_lab_len = max(len(str(c)) for c in numeric_cols)
     rotation = 0 if max_lab_len <= 8 else (20 if max_lab_len <= 14 else 35)
     ax.set_xticklabels(numeric_cols, rotation=rotation,
                         ha="right" if rotation else "center")
@@ -264,7 +265,6 @@ def plot_streamgraph(
         g0 = -Y.sum(axis=0) / 2.0
     elif baseline == "wiggle":
         # Byron/Wattenberg "wiggle" baseline (minimize squared slope of layers).
-        total = Y.sum(axis=0)
         f = np.zeros(n_points)
         for i in range(n_layers):
             w = (n_layers - i) * Y[i]
@@ -338,11 +338,11 @@ def plot_connected_scatter(
         series = [(np.asarray(xi, dtype=float), np.asarray(yi, dtype=float))
                   for xi, yi in zip(x, y)]
 
-    labels = list(labels) if labels else [None] * len(series)
+    names = curve_labels(labels, len(series))
     colors_src = PALETTES.get(palette, PALETTES["met-hiroshige"])
     annos: list = []
 
-    for i, ((xs, ys), lab) in enumerate(zip(series, labels)):
+    for i, ((xs, ys), lab) in enumerate(zip(series, names)):
         col = colors_src[i % len(colors_src)]
         ax.plot(xs, ys, color=col, linewidth=1.0, zorder=2, label=lab)
         # Points with sequential size = time.
@@ -386,12 +386,14 @@ def plot_connected_scatter(
                     annotation_clip=False,
                 ))
 
-    if xlabel: ax.set_xlabel(xlabel)
-    if ylabel: ax.set_ylabel(ylabel)
+    if xlabel:
+        ax.set_xlabel(xlabel)
+    if ylabel:
+        ax.set_ylabel(ylabel)
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
     ax.tick_params(which="both", top=False, right=False)
-    if any(lab for lab in labels):
+    if any(names):
         ax.legend(frameon=False, fontsize=7, loc="best")
 
     # Strict: extend xlim so boundary start/end annotations never clip.

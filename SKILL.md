@@ -1,36 +1,22 @@
 ---
 name: huitu
 description: >-
-  Materials-science plotting skill that turns experimental, DFT and
-  electrochemistry measurements into journal-ready Python / matplotlib
-  figures with a single one-line call. Use whenever the user asks to
-  plot, draw, render, generate, or polish any of: XRD, XPS, Raman,
-  FTIR, UV-Vis / Tauc, PL, TGA / DSC, Rietveld, BET N₂ isotherm, CV,
-  GCD, cycling + CE, EIS Nyquist, Bode, Tafel, dQ/dV, band structure
-  (text input or pymatgen `BSVasprun` / `BandStructureSymmLine`), DOS /
-  PDOS, COHP / ICOHP, Pourbaix, binary phase diagram, crystal structure
-  (ASE / VESTA), bar, scatter, line, heatmap, box/violin, radar, 2-D
-  KDE density, SHAP-like bee-swarm, ridgeline, dumbbell, slope, bump,
-  parallel-coords, waffle, stream-graph, connected scatter, or any of
-  six in-situ / operando heatmap variants. Also triggers on multi-panel
-  Nature-style layout requests (schematic-led composite, dark image
-  plate, clinical triptych, asymmetric hero), multi-figure PDF report
-  compositing, and pre-submission anti-redundancy or reviewer-checklist
-  QA. Chinese triggers — 画图, 绘制, 出图, 画 XRD, CV 曲线, EIS 图,
-  BET 等温线, dQ/dV, 能带, 态密度, 相图, 期刊配图, Nature 风格图,
-  材料论文配图, 表征图, 多图组合 PDF, 冗余检查, 审稿清单, 库伦效率 — all activate the skill. Output is editable-text
-  SVG / PDF (PDF text remains selectable) plus 600 dpi PNG matching
-  eight journal presets (`nature`, `science`, `acs`, `rsc`, `wiley`,
-  `elsevier`, `ieee`, `default`); a semantic-role palette (`hero`,
-  `baseline`, `positive`, `negative`, `neutral`, `accent_*`) is
-  available for hero-vs-baseline comparisons. Not for dashboards,
-  interactive plotly / Bokeh / Altair, GIS, or 3-D molecular-dynamics
-  rendering — those use cases should route elsewhere.
+  Draw or plot journal-ready materials science figures with Python and
+  Matplotlib. Use for XRD, XPS, Raman, FTIR, UV-Vis, PL, TGA/DSC,
+  Rietveld refinement, BET, CV, GCD, EIS, Bode, Tafel, dQ/dV, cycling,
+  band structure, DOS, COHP, Pourbaix, phase diagram, crystal structure,
+  operando, bar, scatter, heatmap, density, ridgeline and other data plots.
+  Supports Nature-style multi-panel layouts, editable SVG, PDF report,
+  600 dpi PNG, anti-redundancy checks and a reviewer checklist.
+  中文请求包括画图、绘制、出图、材料论文配图、表征图、XRD 衍射、
+  循环伏安、阻抗、BET 等温线、能带、态密度、相图、期刊配图、
+  多图组合 PDF、原位谱图和审稿清单。 Excludes interactive dashboards,
+  Plotly, GIS and molecular dynamics rendering.
 ---
 
 # huitu — materials-science plotting skill
 
-Opinionated matplotlib/seaborn wrappers that turn the most common materials-science measurements into journal-ready figures with a one-line call. Every function accepts either a file path (two-column `.txt`/`.csv`), a NumPy `(N, 2)` array, a `(x, y)` tuple, or a `pandas.DataFrame`, and returns `(fig, ax)` so you can keep customising. (A small number of two-panel helpers — `plot_bet`, `plot_rietveld` — return `(fig, (ax1, ax2), …)` with extra payload; the per-row note in the catalogue calls those out.)
+Use the plotting function that matches the measured quantities. Check units, column order, signs and the number of measurements before plotting. For XRD, Raman and EIS, pass a file path, a two-column NumPy array, an `(x, y)` tuple or a DataFrame. Most functions return `(fig, ax)`. For `plot_rietveld`, use `fig.axes[1]` for the difference panel. For `plot_bet`, unpack `fig, (ax_iso, ax_lin), metrics`.
 
 ## When to use this skill
 
@@ -155,8 +141,7 @@ When the user gives an ambiguous abbreviation, use these tiebreakers:
 - **"heatmap"** without operando context → `plot_heatmap`. With "in-situ /
   原位 / time-resolved" → `plot_operando` family (pick the variant from §
   *Operando 进阶*).
-- **"crystal"** with no further hint → `plot_crystal_ase` (no extra
-  dependency); switch to `plot_crystal_vesta` only if the user mentions
+- **"crystal"** with no further hint → `plot_crystal_ase` (requires ASE); switch to `plot_crystal_vesta` only if the user mentions
   VESTA or has `VESTA_BIN` configured.
 - **"density"** with `(x, y)` data → `plot_density` (2-D KDE). With
   electronic-structure context ("electronic density of states") → `plot_dos`.
@@ -170,43 +155,21 @@ When the user gives an ambiguous abbreviation, use these tiebreakers:
   matplotlib gridspec, not freeform vector design).
 - Pure data-analysis (no figure deliverable).
 
-## Installation (both layers needed for full functionality)
+## Installation
 
-`huitu` ships as two installable layers — install **both** for an
-end-to-end agent-callable plotting skill:
+Install the Python package into the same interpreter used to render the plots. Run `python -m pip install .` in the repository root, or use `python -m pip install git+https://github.com/yinliang420/Scientific_Illustration.git`. For ASE support use `python -m pip install ".[crystal]"` from the root.
 
-1. **Python package** (`pip install -e .` from the repo, or `pip install
-   huitu-0.6.3-py3-none-any.whl` from a GitHub Release) — provides
-   `import huitu` and the 46 `plot_*` functions + 4 archetypes that
-   actually render figures.
-
-2. **Skill bundle** (`cp -R . ~/.claude/skills/huitu/` for Claude Code,
-   or `cp -R . ~/.codex/skills/huitu/` for Codex CLI) — installs this
-   SKILL.md so the agent auto-activates on materials-science plotting
-   queries in either English or Chinese. The skill loader reads the
-   YAML frontmatter at the top of this file for its activation
-   description.
-
-Installing only the skill bundle without the Python package leaves the
-agent able to read the API catalogue but unable to render figures.
-Installing only the Python package without the skill bundle means you
-have to `import huitu` manually — no auto-activation.
+To install the instructions for a local agent, copy this file to `~/.claude/skills/huitu/SKILL.md` (Claude Code) or `~/.agents/skills/huitu/SKILL.md` (Codex). The [repository](https://github.com/yinliang420/Scientific_Illustration) contains the example scripts and sample data.
 
 ## Quick start
+
+Run this synthetic example without any files. For measurements, replace the tuple with a path to the user's two-column file. Use `normalize=False` when raw intensities matter.
 
 ```python
 from huitu import plot_xrd
 
-plot_xrd("data/xrd.txt", journal="nature", save="fig1.pdf")
-```
-
-```python
-from huitu import make_subplots, plot_xrd, plot_raman
-
-fig, axes = make_subplots(1, 2, journal="acs")
-plot_xrd("xrd.txt", ax=axes[0])
-plot_raman("raman.txt", ax=axes[1])
-fig.savefig("panel.pdf")
+fig, ax = plot_xrd(([28.0, 28.2, 28.4, 28.6, 28.8], [12, 46, 105, 51, 13]),
+                   journal="nature", save="fig1.pdf")
 ```
 
 ## Plot catalogue
@@ -267,7 +230,7 @@ functions + 4 archetypes + role + check_redundancy + reviewer_checklist).
 ## Inline quickstart snippets
 
 ```python
-# 1. Single plot, journal preset, save — replace plot_xrd with any plot_*.
+# 1. Single XRD plot with a journal preset.
 import huitu
 fig, ax = huitu.plot_xrd("xrd.txt", journal="nature", save="fig1.svg")
 ```
@@ -373,7 +336,7 @@ plot_cycle("cycle.txt", journal="nature", save="cycle.pdf")
 When you need custom colours, annotations, extra axes, or mixed panels:
 
 1. Copy the closest of the six canonical `examples/*.py` next to your data, or grab a snippet from the "Inline quickstart snippets" section above.
-2. Edit freely — every plot returns `(fig, ax)` so you still own the Matplotlib object.
+2. Edit freely — use the returned Matplotlib figure and axes for further customisation.
 
 ```python
 from huitu import plot_xrd, add_inset
@@ -411,13 +374,17 @@ fig.savefig("custom.pdf")
 | `plot_rietveld` | Always creates its own 2-row layout; passing `ax` triggers a warning and is ignored. Diff panel is centred on zero (`axhline(0)`). Breaking change from v0.3: no `offset` kwarg |
 | `plot_radar`   | Default normalization is per-axis; use `normalize='global'` for uniform scaling or `None` to plot raw values |
 | `plot_crystal_ase` | Requires ASE (`pip install 'huitu[crystal]'`); always returns `(fig, axes)` with 3 orthogonal views |
-| `plot_crystal_vesta` | Falls back silently to ASE when `VESTA_BIN` env var is unset or missing from `PATH` |
+| `plot_crystal_vesta` | Warns and falls back to ASE when `VESTA_BIN` env var is unset or missing from `PATH` |
 
 ## Data format expectations (MVP)
 
-- **Two-column spectra** (XRD, XPS, Raman, CV, GCD, EIS): tab/comma/whitespace-separated `.txt`/`.csv` with columns `x, y`. Header row optional; `#` and `%` lines treated as comments.
+- **Two-column spectra** (XRD, XPS, Raman, CV, GCD, EIS): UTF-8 tab/comma/semicolon/whitespace-separated `.txt`/`.csv` with columns `x, y`. Header row optional; `#` and `%` lines treated as comments.
 - **Cycling**: three columns `cycle, capacity, coulombic_efficiency` (CE optional).
-- **Bar / line / scatter**: CSV with a header row; first column = category or x-axis, remaining columns = series.
+- **Bode**: frequency, magnitude and phase in degrees. Use `input_format="complex"` for frequency, real and imaginary impedance.
+- **Rietveld**: 2θ, observed intensity, calculated intensity, optional background. Supply the refinement results.
+- **dQ/dV**: voltage and capacity. A third column adds a discharge trace on the same voltage grid. Supply labels in charge, discharge order for each such table.
+- **Scatter**: x, y, optional y error for files or DataFrames.
+- **Bar / line**: CSV with a header row; first column = category or x-axis, remaining columns = series.
 
 Pre-generated synthetic samples live under `examples/sample_data/` (regenerate with `python examples/sample_data/_generate.py`).
 

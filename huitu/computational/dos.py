@@ -8,14 +8,14 @@ import numpy as np
 import pandas as pd
 
 from huitu._common import coerce_xy, finalize, prepare_axes
+from huitu.readers.txt_csv import _read_numeric_table
 
 
 def _read_dos(data):
     if isinstance(data, pd.DataFrame):
         return data.to_numpy(dtype=float), list(data.columns)
     if isinstance(data, (str, Path)):
-        df = pd.read_csv(data, sep=None, engine="python", comment="#")
-        df = df.apply(pd.to_numeric, errors="coerce").dropna(how="all")
+        df = _read_numeric_table(data)
         return df.to_numpy(dtype=float), list(df.columns)
     if isinstance(data, np.ndarray):
         return data.astype(float), [f"col{i}" for i in range(data.shape[1])]

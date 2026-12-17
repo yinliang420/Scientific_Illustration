@@ -303,9 +303,9 @@ def plot_operando_3d_surface(
     fig = plt.figure(figsize=(6.0, 4.5))
     ax = fig.add_subplot(111, projection="3d")
     cmap_obj = _resolve_cmap(cmap)
-    surf = ax.plot_surface(X, Y, Z, cmap=cmap_obj, linewidth=0.1,
-                           edgecolor="#BBBBBB", rstride=max(1, M // 30),
-                           cstride=stride, antialiased=True, alpha=0.92)
+    ax.plot_surface(X, Y, Z, cmap=cmap_obj, linewidth=0.1,
+                    edgecolor="#BBBBBB", rstride=max(1, M // 30),
+                    cstride=stride, antialiased=True, alpha=0.92)
     ax.view_init(elev=elev, azim=azim)
     ax.set_xlabel(xlabel if xlabel is not None else "2θ (°)", labelpad=6)
     ax.set_ylabel(ylabel if ylabel is not None else "time", labelpad=6)
@@ -354,6 +354,11 @@ def plot_operando_diffmap(
         y = np.arange(M)
     x = np.asarray(x, dtype=float)
     y = np.asarray(y, dtype=float)
+    if x.size != N or y.size != M:
+        raise ValueError(
+            f"x must have length {N} and y length {M}, "
+            f"got {x.size} and {y.size}"
+        )
 
     if isinstance(reference, int):
         ref = Z[reference]

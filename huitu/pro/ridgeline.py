@@ -6,7 +6,7 @@ from typing import Iterable, Sequence
 
 import numpy as np
 
-from huitu._common import finalize, prepare_axes
+from huitu._common import curve_labels, finalize, prepare_axes
 from huitu.style import get_cmap
 from ._license import require_pro
 
@@ -56,9 +56,8 @@ def plot_ridgeline(
     if n == 0:
         raise ValueError("distributions is empty")
 
-    labels = list(labels) if labels else [f"row {i + 1}" for i in range(n)]
-    if len(labels) < n:
-        labels = labels + [f"row {i + 1}" for i in range(len(labels), n)]
+    names = [label if label is not None else f"row {i + 1}"
+             for i, label in enumerate(curve_labels(labels, n))]
 
     cmap = get_cmap(palette) if palette in _gradient_set() else None
     if cmap is None:
@@ -85,7 +84,7 @@ def plot_ridgeline(
     # Stack top-down: the first row (top of the list) is drawn first (behind),
     # and each subsequent row overlays on top of the one above it. This way
     # lower rows visually sit in front of upper rows — a "cascading" joyplot.
-    for i, (k, col, lab) in enumerate(zip(densities, row_colors, labels)):
+    for i, (k, col) in enumerate(zip(densities, row_colors)):
         y_offset = (n - 1 - i) * step
         y = k / peak + y_offset
         baseline = np.full_like(y, y_offset)
@@ -101,7 +100,7 @@ def plot_ridgeline(
 
     # Row labels on the left.
     ax.set_yticks([(n - 1 - i) * step for i in range(n)])
-    ax.set_yticklabels(labels)
+    ax.set_yticklabels(names)
     ax.set_ylim(-step * 0.2, (n - 1) * step + 1.15)
     if xlabel:
         ax.set_xlabel(xlabel)

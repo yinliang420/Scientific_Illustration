@@ -6,7 +6,7 @@ from typing import Iterable
 
 import numpy as np
 
-from huitu._common import coerce_xy, finalize, is_multi_input, prepare_axes
+from huitu._common import coerce_xy, curve_labels, finalize, is_multi_input, prepare_axes
 
 # Planck * c in eV*nm: hc = 1239.841984 eV*nm.
 _HC_EV_NM = 1239.841984
@@ -37,9 +37,7 @@ def plot_uvvis(
 
     is_multi = is_multi_input(data)
     items = list(data) if is_multi else [data]
-    labels = list(labels) if labels else [None] * len(items)
-    if len(labels) < len(items):
-        labels = labels + [None] * (len(items) - len(labels))
+    names = curve_labels(labels, len(items))
 
     if tauc:
         if tauc not in ("direct", "indirect", True):
@@ -52,10 +50,10 @@ def plot_uvvis(
         if tauc:
             hv = _HC_EV_NM / wl
             y = (a * hv) ** exponent
-            ax.plot(hv, y, label=labels[i], **kwargs)
+            ax.plot(hv, y, label=names[i], **kwargs)
             all_x.append(hv)
         else:
-            ax.plot(wl, a, label=labels[i], **kwargs)
+            ax.plot(wl, a, label=names[i], **kwargs)
             all_x.append(wl)
 
     if tauc:
@@ -83,7 +81,7 @@ def plot_uvvis(
             if hi > lo:
                 ax.set_xlim(lo, hi)
 
-    if any(l for l in labels):
+    if any(names):
         ax.legend(loc="best")
 
     finalize(fig, save)

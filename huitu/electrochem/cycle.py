@@ -9,24 +9,14 @@ import numpy as np
 import pandas as pd
 
 from huitu._common import finalize, prepare_axes
-from huitu.readers.txt_csv import read_xy
+from huitu.readers.txt_csv import _read_numeric_table
 
 
 def _to_frame(data: Any) -> pd.DataFrame:
     if isinstance(data, pd.DataFrame):
         return data
     if isinstance(data, (str, Path)):
-        p = Path(data)
-        # Try full-table parse first (preserves 3rd CE column when present);
-        # fall back to the two-column reader on parse failure.
-        try:
-            df = pd.read_csv(p, sep=None, engine="python", comment="#")
-        except (pd.errors.ParserError, ValueError):
-            df = None
-        if df is not None and df.select_dtypes("number").shape[1] >= 2:
-            return df
-        x, y = read_xy(p)
-        return pd.DataFrame({"cycle": x, "capacity": y})
+        return _read_numeric_table(data)
     if isinstance(data, np.ndarray):
         cols = ["cycle", "capacity", "ce"][: data.shape[1]]
         return pd.DataFrame(data, columns=cols)

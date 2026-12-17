@@ -206,7 +206,10 @@ def dark_image_plate(
     use_journal(journal)
     if figsize is None:
         figsize = (7.2, 6.5)
-    fig = plt.figure(figsize=figsize, constrained_layout=True)
+    fig = plt.figure(
+        figsize=figsize,
+        constrained_layout=dict(w_pad=0.005, h_pad=0.005, wspace=0.01, hspace=0.01),
+    )
     gs = fig.add_gridspec(rows, cols)
     grid: list[list[plt.Axes]] = []
     n_total = rows * cols
@@ -223,8 +226,6 @@ def dark_image_plate(
             idx += 1
             row_axes.append(ax)
         grid.append(row_axes)
-    fig.set_constrained_layout_pads(w_pad=0.005, h_pad=0.005,
-                                    wspace=0.01, hspace=0.01)
     return fig, grid
 
 
@@ -273,7 +274,7 @@ def clinical_triptych(
     use_journal(journal)
     if figsize is None:
         figsize = (7.2, 7.2)
-    fig = plt.figure(figsize=figsize, constrained_layout=True)
+    fig = plt.figure(figsize=figsize, constrained_layout={"h_pad": 0.08})
     gs = fig.add_gridspec(
         3, n_cols,
         height_ratios=list(height_ratios),
@@ -285,7 +286,6 @@ def clinical_triptych(
         letters = _flat_letters(3 * n_cols)
         for ax, ltr in zip(top + mid + bot, letters):
             _label(ax, ltr)
-    fig.set_constrained_layout_pads(h_pad=0.08)
     return fig, {"top": top, "mid": mid, "bot": bot}
 
 

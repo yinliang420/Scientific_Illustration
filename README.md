@@ -1,220 +1,122 @@
-# huitu
+# huitu · 材料科学绘图
 
-> 材料科学一键式科研绘图工具包 — Journal-ready figures for materials-science papers.
+用 Python 把仪器导出的 TXT、CSV 或内存中的数组画成谱图、循环曲线和多面板图。支持 XRD、Raman、EIS、Rietveld 精修、BET、dQ/dV 等 46 个绘图函数，基于 Matplotlib，可继续修改坐标轴、颜色和标注。
 
-[![Python](https://img.shields.io/badge/python-3.9%20%7C%203.10%20%7C%203.11%20%7C%203.12-blue)](https://www.python.org/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Matplotlib](https://img.shields.io/badge/matplotlib-3.7%2B-11557c)](https://matplotlib.org/)
-[![Style](https://img.shields.io/badge/output-600%20dpi-brightgreen)]()
-[![SVG](https://img.shields.io/badge/SVG%2FPDF-editable--text-1a73e8)]()
+[中文使用指南](https://github.com/yinliang420/Scientific_Illustration/blob/main/USAGE.md) · [示例代码与合成数据](https://github.com/yinliang420/Scientific_Illustration/tree/main/examples) · [函数索引](https://github.com/yinliang420/Scientific_Illustration/blob/main/SKILL.md) · [反馈问题](https://github.com/yinliang420/Scientific_Illustration/issues)
 
-`huitu` 把 matplotlib + scienceplots 包装成"一行出图"的体验：
+## 安装
 
-* **46 个 ready-to-use 绘图函数**，覆盖材料学论文里最常见的表征 / 电化学 /
-  第一性原理 / 高级统计 / 原位 (operando) 谱图。
-* **8 大期刊预设**（Nature / Science / ACS / RSC / Wiley / Elsevier / IEEE
-  / default），尺寸、字号、字重、刻度、配色一次性符合规范。
-* **600 dpi 默认保存**，达到 Nature/Science/RSC 印刷标准，永远不糊。
-* **可编辑 SVG/PDF 文字** ✨ — 默认 `svg.fonttype="none"` + `pdf.fonttype=42`，
-  保存出来的图在 Illustrator / Inkscape 里能选中改字，不再被栅格成路径。
-* **语义调色板** ✨ — `huitu.role("hero")` / `role("baseline")` / `role("positive")`
-  按"科学角色"取色，整页所有 panel 都能保持配色一致。
-* **4 大 Nature 排版 archetype** ✨ —
-  `archetype.schematic_led` / `dark_image_plate` / `clinical_triptych` /
-  `asymmetric_hero`，按论证类型而不是 `subplot(2,3)` 拼图。
-* **投稿 QA 工具** ✨ — `check_redundancy()` 检查多 panel 信息是否冗余，
-  `reviewer_checklist()` 给出 reviewer 可能挑刺的字段清单。
-* **55 个调色板**（ggsci / Met-Brewer / Financial Times / Tol / Okabe-Ito /
-  CARTO / Crameri / Nord / Editorial …），无需额外安装。
-
-```python
-import huitu
-
-huitu.use_journal("nature")
-huitu.plot_xrd("data.txt", save="fig1.svg")          # ✨ SVG 文字可编辑
-huitu.plot_ridgeline(distributions, save="ridge.png")
-huitu.plot_operando_xrd_echem(Z, x=q, y=t, echem=V, save="operando.pdf")
-
-# v0.5 新加：用语义角色取色
-ax.plot(t, y_mine, color=huitu.role("hero"),     label="Ours")
-ax.plot(t, y_ref,  color=huitu.role("baseline"), label="Ref")
-
-# v0.5 新加：4 大 Nature archetype 排版
-fig, ax = huitu.archetype.schematic_led(journal="nature", n_supports=4)
-ax["hero"].imshow(schematic_image)
-huitu.plot_xrd("xrd.txt", ax=ax["supports"][0])
-```
-
----
-
-## 🖼 Showcase
-
-9 representative figures across huitu's full surface — every one rendered by `python docs/showcase/render.py` at ≥ 1900 px native, 300 dpi, editable-text SVG / PDF available.
-
-| Multi-panel Nature Fig 1 | Rietveld refinement | Operando XRD + galvanostatic |
-|---|---|---|
-| ![archetype](docs/showcase/01_archetype_schematic_led.png) | ![rietveld](docs/showcase/02_rietveld_refinement.png) | ![operando](docs/showcase/03_operando_xrd_echem.png) |
-
-| BET isotherm + linear (v0.6) | dQ/dV multi-cycle (v0.6) | Bump — rank evolution |
-|---|---|---|
-| ![bet](docs/showcase/04_bet_isotherm.png) | ![dqdv](docs/showcase/05_dqdv_multi_cycle.png) | ![bump](docs/showcase/06_bump_publications.png) |
-
-| Ridgeline distributions | Pourbaix (E-pH) diagram | Palette catalog |
-|---|---|---|
-| ![ridgeline](docs/showcase/07_ridgeline_distributions.png) | ![pourbaix](docs/showcase/08_pourbaix_diagram.png) | ![palettes](docs/showcase/09_palette_catalog.png) |
-
-> All 9 regenerable with one command: `python docs/showcase/render.py` — no manual data files needed.
-
----
-
-## 📦 安装
-
-`huitu` 有**两条互不冲突**的安装路径——你可以同时用，也可以只用一条。
-
-### A. 作为 Python 包 (`import huitu`)
-
-写代码 / 跑脚本 / Jupyter 里用：
+需要 Python 3.9 或更高版本。建议在虚拟环境中安装。用 GitHub 源码可以同时获得六个示例和数据文件。
 
 ```bash
 git clone https://github.com/yinliang420/Scientific_Illustration.git
 cd Scientific_Illustration
-pip install -e .                  # 主包
-pip install -e ".[crystal]"       # 加上 ASE 晶体渲染
-pip install -e ".[dev]"           # 加上 pytest / build / twine
+python -m pip install .
+python -c "import huitu; print(huitu.__version__)"
 ```
 
-或者从 [Releases](https://github.com/yinliang420/Scientific_Illustration/releases) 下载 `huitu-0.6.3-py3-none-any.whl`：
+只需要 Python 包时，可以直接运行 `python -m pip install git+https://github.com/yinliang420/Scientific_Illustration.git`，需要本机已安装 Git。确认 [PyPI 项目页](https://pypi.org/project/huitu/) 的源码链接指向本仓库后，也可使用 `python -m pip install huitu`。
 
-```bash
-pip install huitu-0.6.3-py3-none-any.whl
+晶体结构绘制需要 ASE，在仓库根目录运行 `python -m pip install ".[crystal]"`。使用 Claude Code 或 Codex 的读者可另行[安装绘图技能](https://github.com/yinliang420/Scientific_Illustration/blob/main/USAGE.md#31-安装-skill-bundle)。普通 Python 脚本和 Jupyter 无需安装技能。
+
+## 第一张图
+
+下面用两个模拟衍射峰演示绘图。安装后可在任意空目录运行，不需要下载数据。
+
+```python
+import numpy as np
+import huitu
+
+angle = np.linspace(20, 60, 1001)
+intensity = (100 * np.exp(-((angle - 28.4) / 0.35) ** 2)
+             + 55 * np.exp(-((angle - 47.3) / 0.5) ** 2))
+fig, ax = huitu.plot_xrd((angle, intensity), journal="nature", save="xrd.png")
+fig.savefig("xrd.svg", bbox_inches="tight")
 ```
 
-依赖：Python ≥ 3.9、matplotlib ≥ 3.7、numpy ≥ 1.23、pandas ≥ 1.5、scipy ≥ 1.10、scienceplots ≥ 2.0、Pillow ≥ 9.0。
+当前目录会生成 `xrd.png` 和 `xrd.svg`。如果下载了仓库，也可以运行 `python examples/quickstart.py`，查看 `examples/output/quickstart.png`。
 
-### B. 作为 Claude Code / Codex 智能体 SKILL
+## 换成自己的数据
 
-让 Claude Code / Codex 在你说 **"帮我画 XRD"** / **"plot a CV curve"** / **"BET 等温线"** / **"reviewer checklist"** 之类的查询时**自动激活** huitu——无需 `import` 也不用手写代码：
+把下列示例保存为 UTF-8 编码的 `sample.csv`，或换成自己的两列数据。第一列是 2θ（度），第二列是强度。表头可省略，数据行也可以用空格或制表符分隔。
 
-#### Claude Code
-
-```bash
-# 整个 huitu_skills 仓库目录复制到 ~/.claude/skills/huitu/
-cp -R Scientific_Illustration ~/.claude/skills/huitu
-
-# 或保留软链（仓库 git pull 后会自动跟新）
-ln -s "$PWD/Scientific_Illustration" ~/.claude/skills/huitu
+```csv
+two_theta,intensity
+28.0,12
+28.2,46
+28.4,105
+28.6,51
+28.8,13
 ```
-
-验证：
-
-```bash
-ls ~/.claude/skills/huitu/SKILL.md && \
-  head -3 ~/.claude/skills/huitu/SKILL.md
-# 应输出: ---  / name: huitu  / description: >-
-```
-
-下次 Claude Code 会话只要触发词出现在你的 query 中（见 [SKILL.md](SKILL.md) `## When to use this skill`），huitu 就会被自动加载。
-
-#### Codex CLI
-
-Codex 用同样的 skill 协议；安装路径是 `~/.codex/skills/`：
-
-```bash
-mkdir -p ~/.codex/skills/
-cp -R Scientific_Illustration ~/.codex/skills/huitu
-# 验证（应该看到 frontmatter 前 3 行）
-head -3 ~/.codex/skills/huitu/SKILL.md
-```
-
-如果你用 Codex plugin marketplace 管理 skill，把 huitu_skills 当成一个 skill 包发布到 marketplace 也可以。
-
-#### 卸载
-
-```bash
-rm -rf ~/.claude/skills/huitu     # Claude Code
-rm -rf ~/.codex/skills/huitu      # Codex
-```
-
-不影响 `pip install` 的 Python 包；两条安装路径互相独立。
-
-> ⚠️ **同时也得装 Python 包**：smart agent 调起 huitu 后，最终会跑 `python -c "import huitu; huitu.plot_xrd(...)"`，所以**两条路径建议都装**。仅装 skill 不装 pip 包 → agent 看得到 API catalogue 但无法真正出图。
-
----
-
-## 🚀 快速开始
 
 ```python
 import huitu
 
-# 1. 单图
-huitu.plot_xrd("xrd.txt", journal="nature", save="xrd.pdf")
-
-# 2. 多面板拼版
-fig, axes = huitu.make_subplots(1, 2, journal="acs")
-huitu.plot_xrd("xrd.txt",   ax=axes[0])
-huitu.plot_raman("raman.txt", ax=axes[1])
-fig.savefig("panel.pdf")
-
-# 3. 高级统计图（v0.4 新加）
-huitu.plot_ridgeline(distributions, labels=samples, save="ridge.png")
-huitu.plot_bump(rankings, x_labels=years, save="bump.png")
-
-# 4. Operando / 原位（v0.4 新加）
-huitu.plot_operando_xrd_echem(
-    Z,                           # 2D intensity matrix (M, N)
-    x=two_theta, y=time,
-    echem=voltage,
-    xlabel=r"2$\theta$ (°)", ylabel="time (s)", ec_label="E (V)",
-    save="operando.png",
-)
+x, y = huitu.read_xy("sample.csv")
+print(len(x), x[0], y[0])  # 示例应读到 5 个点，首点为 (28.0, 12.0)
+fig, ax = huitu.plot_xrd("sample.csv", normalize=False, save="sample.pdf")
 ```
 
-每个 `plot_*` 函数都返回 `(fig, ax)`，并接受四种输入：路径字符串 / NumPy
-`(N, 2)` 数组 / `(x, y)` 元组 / pandas DataFrame。
+`plot_xrd` 默认把每条谱线单独归一化到 0–1。要保留原始强度，使用 `normalize=False`。比较多条谱线时还要注意默认的纵向偏移。需要选择其他列时，先用 pandas 按列名取出数据，再把 `(x, y)` 传给绘图函数。
 
----
+| 要画的图 | 输入列顺序 | 调用方式 |
+|---|---|---|
+| Nyquist | Z′、−Z″ | `huitu.plot_eis("eis.csv", save="eis.svg")`。若第二列是原始 Z″，加 `negate_imag=True` |
+| Bode | 频率、阻抗模值、相位角（度） | `huitu.plot_bode("bode.txt", save="bode.pdf")` |
+| Rietveld | 2θ、实测强度、计算强度，可选背景 | `huitu.plot_rietveld("refinement.txt", save="fit.pdf")` |
+| 循环性能 | 循环序号、比容量，可选库仑效率（%） | `huitu.plot_cycle("cycle.csv", save="cycle.png")` |
+| dQ/dV | 电压、容量，或同一电压下的充电容量和放电容量 | `huitu.plot_dqdv("gcd.csv", save="dqdv.pdf")` |
+
+图中的 Rietveld 计算曲线须由用户提供。该函数绘制已有精修结果和差值。各函数的参数和返回值可用 `help(huitu.plot_rietveld)` 等命令查询。
+
+## 示例图
+
+在仓库根目录运行 `python docs/showcase/render.py` 可以用合成数据重新生成这九张图。
+
+| Multi-panel Nature Fig 1 | Rietveld refinement | Operando XRD + galvanostatic |
+|---|---|---|
+| ![archetype](https://raw.githubusercontent.com/yinliang420/Scientific_Illustration/main/docs/showcase/01_archetype_schematic_led.png) | ![rietveld](https://raw.githubusercontent.com/yinliang420/Scientific_Illustration/main/docs/showcase/02_rietveld_refinement.png) | ![operando](https://raw.githubusercontent.com/yinliang420/Scientific_Illustration/main/docs/showcase/03_operando_xrd_echem.png) |
+
+| BET isotherm + linear (v0.6) | dQ/dV multi-cycle (v0.6) | Bump — rank evolution |
+|---|---|---|
+| ![bet](https://raw.githubusercontent.com/yinliang420/Scientific_Illustration/main/docs/showcase/04_bet_isotherm.png) | ![dqdv](https://raw.githubusercontent.com/yinliang420/Scientific_Illustration/main/docs/showcase/05_dqdv_multi_cycle.png) | ![bump](https://raw.githubusercontent.com/yinliang420/Scientific_Illustration/main/docs/showcase/06_bump_publications.png) |
+
+| Ridgeline distributions | Pourbaix (E-pH) diagram | Palette catalog |
+|---|---|---|
+| ![ridgeline](https://raw.githubusercontent.com/yinliang420/Scientific_Illustration/main/docs/showcase/07_ridgeline_distributions.png) | ![pourbaix](https://raw.githubusercontent.com/yinliang420/Scientific_Illustration/main/docs/showcase/08_pourbaix_diagram.png) | ![palettes](https://raw.githubusercontent.com/yinliang420/Scientific_Illustration/main/docs/showcase/09_palette_catalog.png) |
 
 ## 📑 覆盖的图类型（46 个）
 
 | 类别 | 函数 |
 |---|---|
-| 表征谱图 | `plot_xrd` · `plot_xps` · `plot_raman` · `plot_ftir` · `plot_uvvis` · `plot_pl` · `plot_thermal` · `plot_rietveld` · `plot_operando` |
-| 电化学 | `plot_cv` · `plot_gcd` · `plot_cycle` · `plot_eis` · `plot_bode` · `plot_tafel` |
+| 表征谱图 | `plot_xrd` · `plot_xps` · `plot_raman` · `plot_ftir` · `plot_uvvis` · `plot_pl` · `plot_thermal` · `plot_rietveld` · `plot_bet` · `plot_operando` |
+| 电化学 | `plot_cv` · `plot_gcd` · `plot_cycle` · `plot_eis` · `plot_bode` · `plot_tafel` · `plot_dqdv` |
 | 第一性原理 | `plot_band` · `plot_dos` · `plot_cohp` · `plot_pourbaix` · `plot_phase_diagram` |
 | 晶体结构 | `plot_crystal_ase` · `plot_crystal_vesta` |
 | 通用数据图 | `plot_bar` · `plot_scatter` · `plot_line` · `plot_heatmap` · `plot_box_violin` · `plot_radar` · `plot_density` · `plot_shap` |
 | **统计 / 比较** ✨ | `plot_ridgeline` · `plot_dumbbell` · `plot_slope` · `plot_bump` · `plot_parallel` · `plot_waffle` · `plot_streamgraph` · `plot_connected_scatter` |
 | **原位 / Operando** ✨ | `plot_operando_waterfall` · `plot_operando_xrd_echem` · `plot_operando_3d_surface` · `plot_operando_diffmap` · `plot_operando_peak_evolution` · `plot_operando_contour` |
-| 排版 | `make_subplots` · `add_inset` · `share_axes` · `panel_tag` · `supertitle` |
+| 排版 | `make_subplots` · `add_inset` · `share_axes` · `panel_tag` · `supertitle` · `make_pdf_report` |
 | **Nature archetype** ✨ v0.5 | `archetype.schematic_led` · `archetype.dark_image_plate` · `archetype.clinical_triptych` · `archetype.asymmetric_hero` |
 | **投稿 QA** ✨ v0.5 | `role` · `check_redundancy` · `print_redundancy_report` · `reviewer_checklist` |
 
-✨ = v0.4 新增统计/operando（原本付费 Pro），v0.5 新加 Nature 风格 archetype + QA 工具。
+## 导出和排版
 
----
+### 1. SVG 与 PDF
 
-## ✨ v0.5 — Nature-style 升级
-
-### 1. 可编辑 SVG / PDF（不用动代码，改个 rcParams 默认值）
-
-每个期刊预设现在都包含：
-
-```python
-"svg.fonttype": "none"   # 文本保留为 <text> 节点
-"pdf.fonttype": 42       # PDF 嵌入 TrueType
-"ps.fonttype":  42
-```
-
-保存出来的 `.svg`、`.pdf` 文字都能在 Illustrator / Inkscape 选中、改字号、对齐 ——
-评审拿到 figure 不会被"文字变成贝塞尔曲线"卡住。
+预设将 `svg.fonttype` 设为 `"none"`，将 `pdf.fonttype` 设为 `42`。SVG 保留文本节点，PDF 嵌入 TrueType 字体。能否直接编辑取决于字体和编辑器。PNG 默认导出为 600 dpi，投稿前请核对期刊对成图尺寸和分辨率的要求。
 
 ### 2. 语义调色板：按"科学角色"取色
 
 ```python
-ax.plot(t, y_mine, color=huitu.role("hero"),     label="Ours")
-ax.plot(t, y_ref,  color=huitu.role("baseline"), label="Reference")
-ax.scatter(xg, yg, color=huitu.role("positive"), marker="^")  # 涨
-ax.scatter(xd, yd, color=huitu.role("negative"), marker="v")  # 跌
+import huitu
+
+fig, ax = huitu.make_subplots(panel_labels=False)
+ax.plot([1, 2, 3], [150, 148, 147], color=huitu.role("hero"), label="Sample")
+ax.plot([1, 2, 3], [145, 140, 133], color=huitu.role("baseline"), label="Reference")
+ax.set(xlabel="Cycle", ylabel="Capacity (mAh/g)", xticks=[1, 2, 3])
+ax.legend()
+fig.savefig("comparison.pdf", bbox_inches="tight")
 ```
 
 18 个角色键值对：
@@ -229,37 +131,26 @@ ax.scatter(xd, yd, color=huitu.role("negative"), marker="v")  # 跌
 
 也可以一次性切换全图：`huitu.use_palette("semantic")`。
 
-### 3. 四大 Nature 排版 archetype
+### 3. 多面板图
+
+在仓库根目录运行以下代码，用样例文件画 XRD 与 EIS。需要主图和支撑图组合时，可参考 [multi_panel.py](https://github.com/yinliang420/Scientific_Illustration/blob/main/examples/multi_panel.py)。
 
 ```python
-# 顶部 schematic + 底部 quant supports（材料/机理论文最常用）
-fig, ax = huitu.archetype.schematic_led(journal="nature", n_supports=4)
-ax["hero"].imshow(schematic_image)
-huitu.plot_xrd("xrd.txt",   ax=ax["supports"][0])
-huitu.plot_eis("eis.txt",   ax=ax["supports"][1])
-huitu.plot_cycle("life.txt",ax=ax["supports"][2])
-huitu.plot_cv("cv.txt",     ax=ax["supports"][3])
+from pathlib import Path
+import huitu
 
-# 显微 / 荧光黑底 grid
-fig, grid = huitu.archetype.dark_image_plate(rows=3, cols=5, journal="nature")
-for r, row in enumerate(grid):
-    for c, ax in enumerate(row):
-        ax.imshow(microscopy[r][c])
-
-# 临床 / 纵向"三段"：trajectories → forest → summary bars
-fig, ax = huitu.archetype.clinical_triptych()  # ax['top'/'mid'/'bot'] 各 3 列
-
-# 不对称：一个 panel 跨 3 行（UMAP / 圆形基因组图 / 大示意图）
-fig, ax = huitu.archetype.asymmetric_hero()
-ax["e"].set_title("hero panel")  # 跨行
+data = Path("examples/sample_data")
+fig, axes = huitu.make_subplots(1, 2, journal="nature", figsize=(7, 3))
+huitu.plot_xrd(data / "xrd.txt", ax=axes[0])
+huitu.plot_eis(data / "eis.txt", ax=axes[1])
+fig.savefig("panel.pdf", bbox_inches="tight")
 ```
-
-每个 archetype 自动调用 `use_journal()`，画好小写粗体 panel label（a / b / c …），
-继承当前预设的 600 dpi + 可编辑 SVG 默认值。
 
 ### 4. Anti-redundancy 检查
 
 ```python
+import huitu
+
 huitu.print_redundancy_report([
     {"id": "a", "question": "What is the composition?",
      "encoding": "stacked_bar",     "level": "overview"},
@@ -281,6 +172,8 @@ huitu.print_redundancy_report([
 ### 5. Reviewer-risk checklist
 
 ```python
+import huitu
+
 rep = huitu.reviewer_checklist(
     figure={
         "core_conclusion": "Cu-doped MnO2 raises capacity by 32 %",
@@ -300,14 +193,16 @@ rep = huitu.reviewer_checklist(
 # 还返回结构化 dict 给 CI 用：rep["pass"], rep["n_required_missing"]
 ```
 
-四个可选 metadata 块：`figure` / `quantitative` / `image` / `machine_learning`。
-每条对应 Springer Nature & Cell-family 期刊真实的 pre-submission checklist。
+默认检查 `figure` 和 `quantitative` 两组信息。传入 `image` 或 `machine_learning` 时会增加对应检查。
+检查结果仅用于提示缺失信息，具体要求以目标期刊为准。
 
 ---
 
 ## 🎨 调色板
 
 ```python
+import huitu
+
 huitu.list_palettes()              # 55 个，按字母排序
 huitu.use_palette("met-hiroshige") # 全局应用
 cmap = huitu.get_cmap("crameri-batlow")
@@ -342,75 +237,23 @@ cmap = huitu.get_cmap("crameri-batlow")
 
 ## 📚 文档
 
-* **[SKILL.md](SKILL.md)** — 完整 API catalog · 期刊预设详表 · quirks · 数据格式规范 · inline 快速上手代码块
-* **[REPO_LAYOUT.md](REPO_LAYOUT.md)** — 仓库结构 · 每个目录职责 · "怎么加新 plot 类型"
-* **[CHANGELOG.md](CHANGELOG.md)** — 版本变更记录
+* **[SKILL.md](https://github.com/yinliang420/Scientific_Illustration/blob/main/SKILL.md)** — 完整 API catalog · 期刊预设详表 · quirks · 数据格式规范 · inline 快速上手代码块
+* **[REPO_LAYOUT.md](https://github.com/yinliang420/Scientific_Illustration/blob/main/REPO_LAYOUT.md)** — 仓库结构 · 每个目录职责 · "怎么加新 plot 类型"
+* **[CHANGELOG.md](https://github.com/yinliang420/Scientific_Illustration/blob/main/CHANGELOG.md)** — 版本变更记录
 * `examples/` — 6 个核心示范脚本（quickstart · multi_panel · bet · dqdv · pdf_report · reviewer_checklist），逐函数 API 见每个 `plot_*` 的 docstring
 
 ---
 
-## 🧪 测试
+## 测试与打包
+
+在仓库根目录运行以下命令，可安装开发工具和可选的 ASE，运行测试并构建 wheel 和源码包。
 
 ```bash
-python -m pytest tests/ -v
-# 237 passed
+python -m pip install -e ".[dev,crystal]"
+python -m pytest -q
+python -m build
+python -m twine check --strict dist/*
 ```
-
----
-
-## 📂 项目结构
-
-```
-huitu/
-├── __init__.py                  # 46 plot_* + role + archetype + QA 顶层 API
-├── style.py                     # 8 期刊预设 + 55 调色板（含 semantic）+ 600 dpi + 可编辑 SVG/PDF
-├── archetype.py                 # ✨ v0.5 — 4 个 Nature 排版 (schematic_led / dark_image_plate / clinical_triptych / asymmetric_hero)
-├── review.py                    # ✨ v0.5 — check_redundancy + reviewer_checklist
-├── _common.py                   # 输入归一化 / axes 准备 / 注释边界保护
-├── readers/txt_csv.py           # 支持 # / % 注释，tab/空白/逗号分隔
-├── characterization/            # xrd, xps, raman, ftir, uvvis, pl, thermal, rietveld, operando
-├── electrochem/                 # cv, gcd, cycle, eis, bode, tafel
-├── computational/               # band, dos, cohp, pourbaix, phase_diagram, crystal
-├── general/                     # bar, scatter, line, heatmap, box_violin, radar, density, shap
-├── layout/                      # subplots, inset, shared_axes
-└── pro/                         # legacy 命名空间 — v0.4 起作为别名
-    ├── palettes.py              # 39 个 premium 调色板
-    └── ridgeline.py / comparison.py / advanced.py / operando_pro.py
-examples/                        # 6 个核心示范脚本 + sample_data/
-tests/                           # 237 个 pytest
-docs/showcase/                   # README 用的 9 张展示图
-```
-
----
-
-## 🚢 打包 & 分发
-
-```bash
-pip install build
-python -m build           # → dist/huitu-0.6.3-py3-none-any.whl + .tar.gz
-```
-
-把 `.whl` 发给同事即可：
-
-```bash
-pip install huitu-0.6.3-py3-none-any.whl
-```
-
----
-
-## 🗺 路线图
-
-* **v0.1** — 10 MVP 图（XRD/XPS/Raman/CV/GCD/Cycle/EIS/Bar/Scatter/Line）
-* **v0.2** — +10：FTIR / UV-Vis / PL / TGA-DSC / Bode / Tafel / Band / DOS / Heatmap / Box-Violin
-* **v0.3** — +7：Rietveld / COHP / Pourbaix / Phase diagram / Radar / Crystal + `share_axes`
-* **v0.4** — +14 高级 / 原位图，Pro 全开，600 dpi 默认，39 个 premium 调色板，标签边界严格保护
-* **v0.5.0** — Nature-style 升级：可编辑 SVG/PDF 文字 · 18-key 语义调色板（`role()`） · 4 大排版 archetype · anti-redundancy 检查 · reviewer-risk checklist
-* **v0.5.1 / v0.5.2** — 3 轮 4-agent 对抗迭代加固（14 个 bug）
-* **v0.6.0** — pymatgen `BSVasprun` · `plot_bet` · `plot_dqdv` · `make_pdf_report`；examples/ 瘦身到 6 个核心示范；删 inspirations/ + real_data_test/ + USAGE.md + hardening 案例研究，仓库结构最精简
-* **v0.6.1 / v0.6.2 / v0.6.3 (current)** — round-4 polish、round-5 视觉审计（52 图 harness）、round-6 xy-label 查缺补漏；测试套涨到 237
-* **v0.7 (planned)** — 公开 `huitu.finalize` · `figure_contract()` helper · BET multi-sample comparator
-
----
 
 ## 🤝 贡献
 
@@ -421,10 +264,10 @@ pip install huitu-0.6.3-py3-none-any.whl
 3. 在 `SKILL.md` 的 Plot catalogue 表格加一行（Function + Source + Notes）；调用示例放在函数 docstring 里
 4. 在 `tests/test_smoke.py` 参数化列表里加 preset 覆盖
 
-完整清单见 [REPO_LAYOUT.md](REPO_LAYOUT.md)。
+完整清单见 [REPO_LAYOUT.md](https://github.com/yinliang420/Scientific_Illustration/blob/main/REPO_LAYOUT.md)。
 
 ---
 
 ## 📄 License
 
-MIT — 详见 [LICENSE](LICENSE)。
+MIT — 详见 [LICENSE](https://github.com/yinliang420/Scientific_Illustration/blob/main/LICENSE)。

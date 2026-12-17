@@ -39,7 +39,7 @@
 - **600 dpi + 可编辑 SVG/PDF 文字**默认开启
 - **投稿前 QA 工具**：`check_redundancy()` + `reviewer_checklist()`
 
-每个 `plot_*` 都接受四种输入（路径字符串 / NumPy `(N, 2)` / `(x, y)` tuple / pandas DataFrame），都返回 `(fig, ax)` 让你继续 Matplotlib 二次加工。
+XRD、Raman 和 EIS 等两列曲线支持文件路径、NumPy 数组、`(x, y)` 元组和 pandas DataFrame。多数函数返回 `(fig, ax)`，可继续用 Matplotlib 修改。多面板函数的返回值有所不同，如 `plot_bet` 返回 `(fig, (ax_iso, ax_lin), metrics)`。
 
 ---
 
@@ -53,7 +53,7 @@
 
 | 依赖 | 最低版本 |
 |---|---|
-| Python | 3.9 / 3.10 / 3.11 / 3.12 |
+| Python | 3.9 |
 | matplotlib | 3.7 |
 | numpy | 1.23 |
 | pandas | 1.5 |
@@ -76,75 +76,87 @@ source .venv/bin/activate   # Linux/macOS
 
 #### 安装 huitu
 
-**方式 1：从源码安装（推荐，方便调试）**
+在新环境内选择一种安装方式。如果希望跟着下文运行仓库中的示例，请下载源码。
 
 ```bash
 git clone https://github.com/yinliang420/Scientific_Illustration.git
 cd Scientific_Illustration
-pip install -e .                  # 主包
-pip install -e ".[crystal]"       # 想画晶体结构再加这个（需要 ASE）
-pip install -e ".[dev]"           # 想跑测试再加这个
+python -m pip install .
 ```
 
-**方式 2：从 wheel 安装（不需要源码）**
+在源码目录内，画晶体结构时可用 `python -m pip install ".[crystal]"` 安装 ASE。修改源码或运行测试时用 `python -m pip install -e ".[dev]"`。
 
-[Releases 页](https://github.com/yinliang420/Scientific_Illustration/releases) 下载 `huitu-0.6.3-py3-none-any.whl`：
-
-```bash
-pip install huitu-0.6.3-py3-none-any.whl
-```
-
-#### 验证安装
+已有本地 wheel 的用户可以在文件所在目录执行 `python -m pip install ./huitu-0.6.4-py3-none-any.whl`，文件名按实际版本替换。安装完成后，换到源码目录之外验证所用解释器和包的位置。
 
 ```bash
-python -c "import huitu; print(huitu.__version__)"
-# 应输出 0.6.3（或更新版本）
-
-python -c "import huitu; print(len([n for n in dir(huitu) if n.startswith('plot_')]))"
-# 应输出 46
+python -c "import sys, huitu; print(sys.executable, huitu.__version__, huitu.__file__)"
 ```
 
 ### 2.2 第一张图（30 秒）
 
-把你的 XRD 数据存成 `xrd.txt`（两列：`2θ`, `intensity`，制表符 / 空格 / 逗号分隔都行）：
+在仓库根目录运行 `python examples/quickstart.py`，打开 `examples/output/quickstart.png`。只装了包的用户，可以直接运行 [README 的模拟谱图示例](README.md#第一张图)。
 
-```
-10.00  120
-10.02  118
-10.04  121
-...
-```
+**用自己的文件画图**。将以下五行合成数据和表头保存为 UTF-8 文件 `xrd.csv`，在同一目录运行下面的 Python 代码。
 
-然后：
+```csv
+two_theta,intensity
+28.0,12
+28.2,46
+28.4,105
+28.6,51
+28.8,13
+```
 
 ```python
 import huitu
 
-huitu.plot_xrd("xrd.txt", journal="nature", save="fig1.pdf")
+angle, intensity = huitu.read_xy("xrd.csv")
+print(len(angle), angle[0], intensity[0])  # 5 28.0 12.0
+fig, ax = huitu.plot_xrd((angle, intensity), normalize=False, journal="nature")
+ax.set_ylabel("Intensity (counts)")
+fig.savefig("xrd.pdf", bbox_inches="tight")
+fig.savefig("xrd.png", dpi=600, bbox_inches="tight")
 ```
 
-出来的 `fig1.pdf` 已经是：
-- 89 × 70 mm 的 Nature 单栏尺寸
-- Helvetica 字体
-- 600 dpi
-- PDF 里的文字**可在 Illustrator/Inkscape 里直接选中编辑**
+`plot_xrd` 默认按每条曲线的最小值和最大值归一化，并隐藏纵轴刻度。示例使用 `normalize=False` 保留输入强度。若仪器导出了额外的序号、时间或备注列，先明确选择需要的列。下面假设表头包含 `two_theta` 和 `intensity`。
+
+```python
+import pandas as pd
+import huitu
+
+df = pd.read_csv("xrd.csv")
+huitu.plot_xrd(df[["two_theta", "intensity"]], normalize=False, save="selected.svg")
+```
 
 ### 2.3 数据格式约定
 
+数值文件使用小数点，可有一行文字表头。以 `#` 或 `%` 开头的行按注释处理。把仪器说明、样品名称和单位说明放在注释行，避免把它们当成测量值。`read_xy` 只读取前两列。所读列中有空值、无穷大或无法转成数字的内容时，先按错误提示核查原文件。先核对行数、首尾点和单位，再使用归一化或拟合选项。
+
 | 图类型 | 数据格式 |
 |---|---|
-| **两列谱图**（XRD / XPS / Raman / FTIR / UV-Vis / PL / CV / GCD / EIS / Tafel / Bode） | `.txt`/`.csv`，两列 `x, y`；`#`/`%` 开头视为注释；制表符、空格、逗号分隔都识别 |
-| **三列循环数据**（cycling + CE） | 三列 `cycle, capacity, coulombic_efficiency`（CE 列可省） |
-| **柱图 / 折线 / 散点** | CSV **必须带表头**；第一列是 category / x 轴，其余列是 series（列名 → 图例） |
-| **TGA + DSC 双轴** | 两个独立的 `(x, y)`：`plot_thermal(tga_data, mode='both', dsc_data=...)` |
-| **二维 operando 矩阵** | 二维 NumPy 数组 `Z[M, N]` + 一维 `x`、`y` 坐标向量 |
-| **Pourbaix / 相图** | inline Python dict：`{相名: [(pH, E), …]}`（多边形顶点） |
+| XRD / XPS / Raman / FTIR / UV-Vis / PL / CV / GCD / Tafel | 两列 `x, y`，空格、制表符、逗号或分号分隔 |
+| Nyquist | `Z′, −Z″`。第二列为原始虚部 Z″ 时用 `negate_imag=True`，不要对已经取负的列再翻转 |
+| Bode | `频率, 阻抗模值, 相位角（度）`。输入 `频率, Z′, Z″` 时用 `input_format="complex"` |
+| Rietveld | `2θ, 实测强度, 计算强度`，可选第四列背景。返回 `(fig, ax_main)`，差值轴为 `fig.axes[1]` |
+| 循环性能 | `循环序号, 比容量`，可选第三列库仑效率（%） |
+| dQ/dV | `V, Q`，或共用电压网格的 `V, Q_charge, Q_discharge`。三列时按充电、放电顺序传入两个标签。不同电压网格可传 `[(v1, q1), (v2, q2)]` |
+| 误差棒散点图 | 文件或 DataFrame 前两列为 `x, y`，第三列默认作为 `yerr` |
+| 柱图 / 折线 | 有表头的 CSV，首列为类别或横坐标，其余列为系列，列名用于图例 |
+| TGA + DSC 双轴 | 两个独立的 `(x, y)`，用 `plot_thermal(tga_data, mode="both", dsc_data=dsc_data)` |
+| 二维 operando 矩阵 | 二维 NumPy 数组 `Z[M, N]` 与一维 `x`、`y` 坐标向量 |
+| Pourbaix / 相图 | 每个区域用一个字典表示，如 `[{"label": "A", "vertices": [(0, 0), (1, 0), (1, 1)]}]` |
 
-不知道某个函数的具体输入？查 docstring：
+在仓库根目录可以直接试用三种输入格式。下列文件都是合成数据。
 
 ```python
-help(huitu.plot_xrd)
-# 或 IDE 里直接 hover 函数名
+from pathlib import Path
+import huitu
+
+data = Path("examples/sample_data")
+huitu.plot_eis(data / "eis.txt", save="examples/output/eis.svg")
+huitu.plot_bode(data / "bode.txt", save="examples/output/bode.pdf")
+fig, ax = huitu.plot_rietveld(data / "rietveld.txt", save="examples/output/fit.png")
+print(len(ax.lines[0].get_xdata()))  # 1200
 ```
 
 ### 2.4 按图类型查源码位置
@@ -228,10 +240,11 @@ python examples/quickstart.py
 
 ```python
 # 全局切预设
-huitu.use_journal("nature")     # 之后所有 plot_* 都用 Nature 规格
+import huitu
+huitu.use_journal("nature")
 huitu.plot_xrd("xrd.txt", save="x.pdf")
 
-# 或单图临时切
+# 或显式切换预设，之后的默认样式也会受到影响
 huitu.plot_xrd("xrd.txt", journal="acs", save="x.pdf")
 ```
 
@@ -307,55 +320,31 @@ huitu.make_pdf_report(
 
 ### 3.1 安装 skill bundle
 
-skill bundle 是放在固定目录的 `SKILL.md` + 配套代码，agent 启动时会扫描这个目录、根据 frontmatter 决定是否激活。
+先在智能体实际使用的 Python 环境中按 [§2.1](#21-环境准备) 安装包。再从含有 `SKILL.md` 的仓库根目录运行对应命令。以下命令适用于 macOS 和 Linux，只复制说明文件。示例和数据仍在原仓库中。
 
-> ⚠️ **两层都要装**：skill bundle 让 agent 知道"该用 huitu"，pip 包让 agent 真正能执行 `plot_xrd(...)` 出图。**仅装 skill 不装 pip 包 → agent 看得见 API 但跑不出图**。先按 [§2.1 环境准备](#21-环境准备) 装好 pip 包，再做下面的 skill 安装。
-
-#### Claude Code
+**Claude Code**
 
 ```bash
-# 把整个 huitu_skills 仓库复制到 ~/.claude/skills/huitu/
-cp -R Scientific_Illustration ~/.claude/skills/huitu
-
-# 或者保留软链（git pull 后自动跟新）
-ln -s "$PWD/Scientific_Illustration" ~/.claude/skills/huitu
+mkdir -p ~/.claude/skills/huitu
+cp SKILL.md ~/.claude/skills/huitu/SKILL.md
 ```
 
-验证：
+**Codex**
 
 ```bash
-ls ~/.claude/skills/huitu/SKILL.md && head -3 ~/.claude/skills/huitu/SKILL.md
-# 应输出: ---  / name: huitu  / description: >-
+mkdir -p ~/.agents/skills/huitu
+cp SKILL.md ~/.agents/skills/huitu/SKILL.md
 ```
 
-下次开 Claude Code 会话，只要你的输入命中触发词（见下节），huitu 就会自动加载。
-
-#### Codex CLI
-
-```bash
-mkdir -p ~/.codex/skills/
-cp -R Scientific_Illustration ~/.codex/skills/huitu
-head -3 ~/.codex/skills/huitu/SKILL.md
-```
-
-#### 卸载
-
-```bash
-rm -rf ~/.claude/skills/huitu     # Claude Code
-rm -rf ~/.codex/skills/huitu      # Codex
-```
-
-不影响 pip 包。两条路径互不干扰。
+重新打开会话，确认技能列表中有 `huitu`。用本地数据尝试“用 huitu 读取当前目录的 xrd.csv，先核对行数和列名，再画出未归一化的 XRD 并保存为 xrd.svg”。卸载时仅移除上面复制的 `huitu/SKILL.md` 即可。Python 包可单独卸载。
 
 ### 3.2 触发词：让 agent 自动激活 huitu
 
-skill 的激活由 `SKILL.md` 顶部的 YAML `description` 字段控制——**只要你的输入命中下列任何关键词，agent 就会自动加载 huitu**，不需要你手动说"用 huitu 画"。
+智能体根据技能描述和当前上下文选择是否加载。要指定绘图工具，可以在请求里明确写出 `huitu` 和函数名。
 
-#### ⭐ 中英文 · 简称 / 全称 全部认（4 种说法都触发同一函数）
+#### 中英文图名与缩写
 
-每种图类型的**英文简称、英文全称、中文简称、中文全称**都是等价的触发词。agent 看到任意一种就锁定到同一个函数——你不用记"标准名"，怎么自然怎么说。
-
-举例：下列**任何一种**说法都会激活 huitu 并锁定到 `plot_xrd`：
+以下是 `plot_xrd` 的常见说法。
 
 | 你怎么说 | 等价说法 |
 |---|---|
@@ -392,7 +381,7 @@ skill 的激活由 `SKILL.md` 顶部的 YAML `description` 字段控制——**�
 | **Nyquist** vs **Bode** | Nyquist → `plot_eis`；Bode → `plot_bode`。永远不混 |
 | **cycle / cycling** | 电化学语境 → `plot_cycle`（容量 + CE）；排名演化语境（出版数、运动名次） → `plot_bump` |
 | **heatmap** | 不带原位 → `plot_heatmap`；带 "原位 / in-situ / time-resolved" → `plot_operando` 家族 |
-| **crystal** | 默认 → `plot_crystal_ase`（无额外依赖）；提到 VESTA 或配了 `VESTA_BIN` → `plot_crystal_vesta` |
+| **crystal** | 默认 → `plot_crystal_ase`（需要 ASE）；提到 VESTA 或配了 `VESTA_BIN` → `plot_crystal_vesta` |
 | **density** | `(x, y)` 数据 → `plot_density`（2D KDE）；带 "electronic" → `plot_dos` |
 
 #### 不会激活 huitu 的场景
@@ -549,8 +538,9 @@ huitu v0.6.3 已把所有单位 superscript 改成 mathtext（`r"cm$^{-1}$"`）�
 确认你的 huitu ≥ v0.5.0。`use_journal()` 会自动设置：
 
 ```python
-svg.fonttype = "none"
-pdf.fonttype = 42
+import matplotlib as mpl
+mpl.rcParams["svg.fonttype"] = "none"
+mpl.rcParams["pdf.fonttype"] = 42
 ```
 
 如果你手动覆盖了 `rcParams`，记得保留这两项。
@@ -562,7 +552,7 @@ pdf.fonttype = 42
 1. `ls ~/.claude/skills/huitu/SKILL.md` — 文件存在？
 2. `head -3 ~/.claude/skills/huitu/SKILL.md` — 前三行是 frontmatter `---` / `name:` / `description:`？
 3. 你的输入是否包含 [§3.2](#32-触发词让-agent-自动激活-huitu) 列出的关键词？
-4. 重启 Claude Code 会话（skill 列表只在会话启动时扫描）
+4. 使用 `/reload-skills` 或重新打开会话
 
 ### Q5：在集群 / 无图形界面环境出图？
 
@@ -589,8 +579,8 @@ huitu.plot_xrd("xrd.txt", save="fig.pdf")
 ### Q7：测试有没有覆盖我的用法？
 
 ```bash
+python -m pip install -e ".[dev,crystal]"
 python -m pytest tests/ -q
-# 应输出 237 passed
 ```
 
 视觉抽查：
