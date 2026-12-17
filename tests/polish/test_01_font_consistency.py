@@ -239,18 +239,22 @@ def test_case_08_mathtext_default_regular():
     assert ok
 
 
-def test_case_09_mathtext_renders_in_body_font(tmp_path):
+@pytest.mark.parametrize("missing_primary", [False, True])
+def test_case_09_mathtext_renders_in_body_font(tmp_path, monkeypatch, missing_primary):
     """case_09: after savefig, a mathtext label uses *one* font-family, not two.
 
     Concretely: ``r"2$\\theta$ ($^\\circ$) "`` should not be split between
     Helvetica (for '2θ') and STIXGeneral (for '∘'). The user's "weird font"
-    is exactly this mixed rendering. We grep the SVG for >1 font-family.
+    is exactly this mixed rendering. Compare the resolved fonts across the SVG.
     """
     import huitu
+    from matplotlib.font_manager import FontProperties, findfont
 
     from .conftest import parse_svg, svg_font_families
 
     huitu.use_journal("nature")
+    if missing_primary:
+        monkeypatch.setitem(mpl.rcParams, "font.family", ["Missing Test Font", "DejaVu Sans"])
     fig, ax = plt.subplots()
     ax.plot([1, 2, 3], [1, 4, 9])
     ax.set_xlabel(r"2$\theta$ ($^\circ$)")
@@ -261,13 +265,17 @@ def test_case_09_mathtext_renders_in_body_font(tmp_path):
 
     root = parse_svg(out)
     fams = svg_font_families(root)
-    # Filter generic stack heads — what matters is the *resolved* font.
-    fam_heads = {f.split(",")[0].strip().strip("'\"").lower() for f in fams}
-    ok = len(fam_heads) <= 1
-    report(9, "mathtext label survives savefig with a single font-family",
-           ok, f"multiple font families in SVG: {fam_heads}")
-    # Soft assertion: this catches the user's complaint.
-    assert ok, f"mathtext fell back to a second font: {fam_heads}"
+    # SVG text keeps the CSS fallback list while mathtext can name just
+    # the selected font. Resolve both on the machine that rendered the SVG.
+    resolved = set()
+    for stack in fams:
+        families = [name.strip().strip("'\"") for name in stack.split(",")]
+        path = findfont(FontProperties(family=families), fallback_to_default=False)
+        resolved.add(FontProperties(fname=path).get_name())
+    ok = len(resolved) == 1
+    report(9, "mathtext and body text resolve to one font family",
+           ok, f"resolved SVG fonts: {resolved}")
+    assert ok, f"expected exactly one resolved SVG font family, got {resolved}"
 
 
 def test_case_10_font_family_string_vs_list():
@@ -320,7 +328,8 @@ def test_case_12_two_plots_same_font():
     fam1 = list(mpl.rcParams["font.family"])
     fig2, _ = huitu.plot_cv(sample("cv.txt"))
     fam2 = list(mpl.rcParams["font.family"])
-    plt.close(fig1); plt.close(fig2)
+    plt.close(fig1)
+    plt.close(fig2)
     ok = fam1 == fam2
     report(12, "two consecutive plot_* calls preserve font.family",
            ok, f"drift detected: before={fam1} after={fam2}")
