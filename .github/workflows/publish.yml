@@ -1,0 +1,78 @@
+name: Build and publish huitu
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:  # Build and test only.
+
+permissions: {}
+
+jobs:
+  build:
+    name: Build and test distributions
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Check release tag against package version
+        if: github.event_name == 'release' && !github.event.release.prerelease
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          python - <<'PY'
+          import os
+          import tomllib
+          from pathlib import Path
+
+          project = tomllib.loads(Path("pyproject.toml").read_text())["project"]
+          expected = "v" + project["version"]
+          if os.environ["RELEASE_TAG"] != expected:
+              raise SystemExit(f"Release tag must match pyproject.toml: {expected}")
+          PY
+
+      - name: Build wheel from source distribution
+        run: |
+          python -m pip install build
+          python -m build
+          python -m pip install "huitu[dev,crystal] @ file://$(realpath dist/*.whl)"
+          python -m pip check
+          python -m twine check --strict dist/*
+
+      - name: Test installed wheel outside the checkout
+        env:
+          MPLBACKEND: Agg
+        run: |
+          mkdir "$RUNNER_TEMP/wheel-tests"
+          cp -R tests examples SKILL.md "$RUNNER_TEMP/wheel-tests/"
+          cd "$RUNNER_TEMP/wheel-tests"
+          python -m pytest -q tests
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: distributions
+          path: dist/
+          if-no-files-found: error
+
+  publish:
+    name: Publish to PyPI
+    needs: build
+    if: github.event_name == 'release' && !github.event.release.prerelease && github.repository == 'yinliang420/Scientific_Illustration'
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/huitu/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: distributions
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
