@@ -2,7 +2,7 @@
 
 All notable changes to **huitu** are recorded here.
 
-## [0.6.4] — Unreleased
+## [0.6.4] — 2026-12-17
 
 - Keep the first measurement in headerless and comment-prefixed Rietveld,
   Bode, band, COHP, DOS, cycling and scatter files. Read aligned whitespace,
